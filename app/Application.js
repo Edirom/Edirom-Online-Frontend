@@ -328,10 +328,6 @@ Ext.define('EdiromOnline.Application', {
                         handlerElement.setAttribute('url', components['edirom_keycloak_handler']['url']);
                         handlerElement.setAttribute('realm', components['edirom_keycloak_handler']['realm']);
                         handlerElement.setAttribute('client-id', components['edirom_keycloak_handler']['client_id']);
-                        handlerElement.setAttribute(
-                            'redirect_uri',
-                            window.location.origin + (components['edirom_keycloak_handler']['redirect_uri'] || window.location.origin + '/silent-check-sso.html')
-                        );
                     } else {
                         console.warn('Failed to load keycloak handler script from:', handlerScript.src, '(HTTP Status:', res.status + ')');
                     }
