@@ -32,7 +32,7 @@ Ext.define('EdiromOnline.view.navigator.Navigator', {
     closable: false,
     draggable: false,
     resizable: true,
-    resizeHandles: 'w s',
+    resizeHandles: 's',
 
     layout: 'fit',
 
