@@ -241,12 +241,20 @@ Ext.define('EdiromOnline.controller.desktop.Desktop', {
      */
     getFrontDocumentWindow: function() {
         var me = this;
-        var order = me.desktop.getZOrder({ excludeSpecial: true, excludeHidden: true, excludeMinimized: true });
 
-        if (order.length === 0) order = me.desktop.getZOrder({ excludeSpecial: true });
-        if (order.length === 0) return null;
+        // The entry with the highest zOrder is in front.
+        var topmost = function(entries) {
+            var front = null;
+            Ext.Array.each(entries, function(entry) {
+                if (front === null || entry.zOrder > front.zOrder) front = entry;
+            });
+            return front;
+        };
 
-        return me.windows.get(order[order.length - 1].id);
+        var front = topmost(me.desktop.getWindows({ excludeSpecial: true, excludeHidden: true, excludeMinimized: true })) ||
+            topmost(me.desktop.getWindows({ excludeSpecial: true }));
+
+        return front ? me.windows.get(front.id) : null;
     },
 
     /** A copy of the open windows; special windows (help, about, search, concordance navigator) optionally left out. */
