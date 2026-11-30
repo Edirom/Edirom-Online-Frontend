@@ -311,7 +311,7 @@ Ext.define('EdiromOnline.Application', {
         var me = this;
         var components = me.getController('PreferenceController').getPreference('web-components', true);
         
-        if(components){
+        if(components && !document.querySelector('keycloak-handler')){
             if (components['edirom_keycloak_handler']) {
                 // Dynamically load the keycloak handler script
                 var handlerScript = document.createElement('script');
