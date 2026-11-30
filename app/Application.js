@@ -335,7 +335,7 @@ Ext.define('EdiromOnline.Application', {
                     } else {
                         console.warn('Failed to load keycloak handler script from:', handlerScript.src, '(HTTP Status:', res.status + ')');
                     }
-                }).catch(err => console.error('Error loading keycloak handler script:', error));
+                }).catch(err => console.error('Error loading keycloak handler script:', err));
             }
         }
     }
