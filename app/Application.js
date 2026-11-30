@@ -316,7 +316,7 @@ Ext.define('EdiromOnline.Application', {
                 // Dynamically load the keycloak handler script
                 var handlerScript = document.createElement('script');
                 handlerScript.src = components['edirom_keycloak_handler'].script || 'resources/js/edirom-keycloak-handler/keycloak-handler.js';
-                fetch(handlerScript.src).then((res) => {‚
+                fetch(handlerScript.src).then((res) => {
                     if (res.ok) {
                         document.body.appendChild(handlerScript);
 
