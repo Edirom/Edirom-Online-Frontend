@@ -31,9 +31,12 @@
 [submodule "resources/js/edirom-text-viewer"]
 	path = resources/js/edirom-text-viewer
 	url = https://github.com/Edirom/edirom-text-viewer.git
-
 [submodule "mobile"]
 	path = mobile
 	url = https://github.com/Edirom/edirom-mobile.git
-
-
+[submodule "resources/js/edirom-3d-viewer"]
+	path = resources/js/edirom-3d-viewer
+	url = https://github.com/Edirom/edirom-3d-viewer.git
+[submodule "resources/js/edirom-desktop"]
+	path = resources/js/edirom-desktop
+	url = https://github.com/Edirom/edirom-desktop.git
