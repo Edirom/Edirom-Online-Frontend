@@ -9,12 +9,14 @@
 
 ## Get started
 
-Edirom-Online Frontend is the frontend for the [Edirom-Online](https://github.com/Edirom/Edirom-Online) software. It is a web application written in JavaScript, and is designed for deployment in [eXist-db]. Its development is closely connected to the [Edirom-Online Frontend](https://github.com/Edirom/Edirom-Online-Frontend) and the Edirom-Online as a whole. Please see the GitHub repository for [Edirom-Online](https://github.com/Edirom/Edirom-Online) for planning information, issue listings, and further documentation.
+Edirom-Online Frontend is the frontend for the [Edirom-Online](https://github.com/Edirom/Edirom-Online) software. It is a web application written in JavaScript, and is designed for deployment in [eXist-db]. Its development is closely connected to the [Edirom-Online Frontend](https://github.com/Edirom/Edirom-Online-Frontend) and the Edirom-Online as a whole. Please see the GitHub repository for [Edirom-Online](https://github.com/Edirom/Edirom-Online) for planning information, issue listings, and further documentation. The frontend also contains [Edirom Mobile](#edirom-mobile), the interface for working with digital edition on smartphones and tablets.
 
 ### Cloning this repository
 
+The web components and Edirom Mobile are included as git submodules, so clone with them:
+
 ```bash
-git clone <project url>
+git clone --recurse-submodules <project url>
 ```
 
 ### Building locally
@@ -129,6 +131,7 @@ The URL can be configured in two ways:
 
    This works when the frontend is deployed as a regular web server like nginx or httpd Docker container. An empty or missing `wsURL` disables the feature.
 
+
 ### Starting an Edirom instance locally
 
 - prepare **exist-db**
@@ -155,6 +158,7 @@ Some useful information regarding documentation is captured in the [docs](https:
 - Edirom Online – Release Workflow
 - Setup Edirom Online on a local machine
 - a data creation workflow for the Edirom-Online
+- Edirom Mobile for using Edirom Online on smartphones and tablets
 
 ## Dependencies
 
@@ -214,6 +218,7 @@ Edirom-Online Frontend is released to the public under the terms of the [MIT] op
 [apache-ant]: https://ant.apache.org/
 [exist-db via Docker]: https://exist-db.org/exist/apps/doc/docker
 [Connected Workspace documentation]: https://github.com/Edirom/Edirom-Online/blob/develop/docs/connected-workspace.md
+[Edirom Mobile documentation]: https://github.com/Edirom/Edirom-Online/blob/develop/docs/edirom-mobile.md
 [building sample data]: https://github.com/Edirom/EditionExample?tab=readme-ov-file#building
 [Edirom mailinglist]: https://lists.uni-paderborn.de/mailman/listinfo/edirom-l
 [wiki]: https://github.com/Edirom/Edirom-Online/wiki
