@@ -9,7 +9,7 @@
 
 ## Get started
 
-Edirom-Online Frontend is the frontend for the [Edirom-Online](https://github.com/Edirom/Edirom-Online) software. It is a web application written in JavaScript, and is designed for deployment in [eXist-db]. Its development is closely connected to the [Edirom-Online Frontend](https://github.com/Edirom/Edirom-Online-Frontend) and the Edirom-Online as a whole. Please see the GitHub repository for [Edirom-Online](https://github.com/Edirom/Edirom-Online) for planning information, issue listings, and further documentation. The frontend also contains [Edirom Mobile](#edirom-mobile), the interface for working with digital edition on smartphones and tablets.
+Edirom-Online Frontend is the frontend for the [Edirom-Online](https://github.com/Edirom/Edirom-Online) software. It is a web application written in JavaScript, and is designed for deployment in [eXist-db]. Its development is closely connected to the [Edirom-Online Frontend](https://github.com/Edirom/Edirom-Online-Frontend) and the Edirom-Online as a whole. Please see the GitHub repository for [Edirom-Online](https://github.com/Edirom/Edirom-Online) for planning information, issue listings, and further documentation. The frontend also contains [Edirom Mobile](#edirom-mobile), the interface for working with digital edition on smartphones and tablets (see [Edirom Mobile documentation]).
 
 ### Cloning this repository
 
@@ -130,7 +130,6 @@ The URL can be configured in two ways:
    ```
 
    This works when the frontend is deployed as a regular web server like nginx or httpd Docker container. An empty or missing `wsURL` disables the feature.
-
 
 ### Starting an Edirom instance locally
 
