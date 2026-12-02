@@ -1,0 +1,24 @@
+/*
+ * Theme for the web components (<edirom-desktop> and friends).
+ *
+ * This is plain CSS on purpose and is loaded directly by index.html. It must not
+ * be moved into packages/eoTheme/sass: the Sencha Cmd CSS parser cannot handle
+ * CSS custom properties (--foo) and fails the build.
+ *
+ * Custom properties inherit into shadow DOM, so setting them on :root reaches
+ * the components. See resources/js/edirom-desktop/README.md ("Styling").
+ */
+
+/* Parts of the desktop itself are reachable from document CSS. */
+
+:root {
+    --edirom-desktop-bar-background: #cccccc;
+    --edirom-desktop-font: 13px/1.3 'Open Sans', sans-serif;
+    --edirom-desktop-background: linear-gradient(#586e75, #839496);
+    --edirom-topbar-height: 41px;
+    --edirom-taskbar-height: 42px;
+}
+
+edirom-desktop::part(surface) {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}

@@ -1,0 +1,12 @@
+/* Global styles and CSS variables 
+*
+* This file is used to define the global styles and CSS variables for the application.
+* 
+*/
+
+:root {
+    --primary-color: #1C6FC4;
+    --secondary-color: #cacaca;
+    --text-color: #161821;
+    --icon-color: #3B404E;
+}
