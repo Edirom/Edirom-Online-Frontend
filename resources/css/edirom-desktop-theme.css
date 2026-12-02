@@ -11,8 +11,8 @@
 
 :root {
     --edirom-desktop-bar-background: #cccccc;
-    --edirom-desktop-font: 13px/1.3 'Open Sans', sans-serif;
-    --edirom-desktop-background: linear-gradient(#586e75, #839496);
+    --edirom-desktop-font: 13px/1.3 'PT Sans', 'Open Sans', sans-serif;
+    --edirom-desktop-background: #D6DCE1;
     --edirom-topbar-height: 64px;
     --edirom-topbar-search-width: 238px;
     --edirom-taskbar-height: 42px;
@@ -23,14 +23,17 @@ edirom-desktop::part(surface) {
 }
 
 edirom-desktop::part(topbar) {
+    background: var(--edirom-desktop-background);
     box-shadow: 0 1px 0 #cdd0d9;
 }
 
 edirom-desktop::part(bar) {
     background: #ffffff;
+    border-radius: 12px;
 }
 
 edirom-desktop::part(work-switch) {
+    font-size: 14px;
     max-width: 451px;
 }
 
@@ -58,4 +61,10 @@ edirom-desktop::part(search-button) {
     border-radius: 50%;
     background: var(--primary-color);
     --edirom-icon-color: #ffffff;
+}
+
+edirom-desktop::part(home-label) {
+    color: var(--text-color);
+    font-size: 18px;
+    font-weight: 700;
 }
