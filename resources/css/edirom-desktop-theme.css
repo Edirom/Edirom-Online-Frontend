@@ -274,6 +274,10 @@ edirom-desktop::part(search-button) {
     --edirom-icon-color: #ffffff;
 }
 
+edirom-desktop::part(search-button):focus-visible {
+    outline-offset: 1px;
+}
+
 /* Icons from resources/images/icons (the paths are relative to this stylesheet). */
 edirom-desktop::part(chevron) {
     -webkit-mask-image: url('../images/icons/chevron-down.svg');
