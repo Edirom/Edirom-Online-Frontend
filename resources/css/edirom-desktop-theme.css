@@ -245,7 +245,7 @@ edirom-desktop::part(tool-icon-concordance-navigator) {
 
 edirom-desktop::part(work-switch) {
     font-size: 14px;
-    max-width: 451px;
+    max-width: 560px;
 }
 
 edirom-desktop::part(search) {
