@@ -38,6 +38,12 @@
     --edirom-popup-background: var(--surface-color);
     --edirom-popup-shadow: 0 6px 8px color-mix(in srgb, var(--shadow-color) 25%, transparent);
 
+    /* Tooltip of the bar buttons: a dark bubble with white bold text and an arrow */
+    --edirom-tooltip-background: var(--text-color);
+    --edirom-tooltip-color: var(--surface-color);
+    --edirom-tooltip-radius: 10px;
+    --edirom-tooltip-font: 700 14px/1.2 var(--edirom-font-family);
+
     /* Shadow of the bars */
     --edirom-bar-shadow: 0 8px 9px 0 color-mix(in srgb, var(--shadow-color) 15%, transparent);
 }
