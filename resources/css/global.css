@@ -4,22 +4,6 @@
 * 
 */
 
-@font-face {
-    font-family: 'PT Sans';
-    src: url('../fonts/PTSans-Regular.ttf') format('truetype');
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: 'PT Sans';
-    src: url('../fonts/PTSans-Bold.ttf') format('truetype');
-    font-weight: 700;
-    font-style: normal;
-    font-display: swap;
-}
-
 :root {
     --primary-color: #1C6FC4;
     --secondary-color: #cacaca;
@@ -30,8 +14,4 @@
     --ice-color: #E8F2FC;
     --mist-color: #EEF3F8;
     --slate-color: #5A5F6E;
-}
-
-body {
-    font-family: 'PT Sans', sans-serif;
 }
