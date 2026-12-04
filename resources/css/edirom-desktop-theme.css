@@ -16,6 +16,7 @@
     --edirom-topbar-height: 64px;
     --edirom-topbar-search-width: 238px;
     --edirom-taskbar-height: 56px;
+    --edirom-taskbar-button-width: 200px;
     --edirom-taskbar-font: 13px/normal 'PT Sans', sans-serif;
 }
 
@@ -99,6 +100,83 @@ edirom-desktop::part(taskbar-separator) {
     height: 24px;
     margin: 0;
     background: #b7b7b7;
+}
+
+/* Window tabs: 200px wide, 40px high, with the window icon (task-icon) before the title.
+   The active tab is light blue with a bold blue title. */
+edirom-desktop::part(window-bar) {
+    gap: 10px;
+}
+
+edirom-desktop::part(task-button) {
+    gap: 5px;
+    min-height: 40px;
+    padding: 7px 10px;
+    border: 1px solid #d4d7df;
+    border-radius: 10px;
+    background: #f5f5f5;
+    box-shadow: none;
+    color: var(--text-color);
+    font-weight: 400;
+}
+
+edirom-desktop::part(task-button):hover {
+    background: var(--mist-color);
+}
+
+/* The outline sits inside the tab, because the window bar clips anything outside of it. */
+edirom-desktop::part(task-button):focus-visible {
+    outline-offset: -3px;
+}
+
+edirom-desktop::part(task-button-active) {
+    border-color: #c3ddf5;
+    background: var(--ice-color);
+    color: var(--deep-blue-color);
+    font-weight: 700;
+}
+
+edirom-desktop::part(task-button-active):hover {
+    background: color-mix(in srgb, var(--ice-color) 88%, var(--sky-color));
+}
+
+/* Right side: items 18px apart. About and help are 32px buttons, 10px apart. The language switch
+   (and the separator after it) only show up with show-language-switch. */
+edirom-desktop::part(end-side),
+edirom-desktop::part(tools-end) {
+    gap: 18px;
+}
+
+edirom-desktop::part(app-tools) {
+    gap: 10px;
+}
+
+edirom-desktop::part(app-tool) {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+}
+
+edirom-desktop::part(app-tool):hover {
+    background-color: var(--mist-color);
+    box-shadow: none;
+}
+
+edirom-desktop::part(tool-icon-about) {
+    -webkit-mask-image: url('../images/icons/info.svg');
+    mask-image: url('../images/icons/info.svg');
+}
+
+edirom-desktop::part(tool-icon-help) {
+    -webkit-mask-image: url('../images/icons/help-circle.svg');
+    mask-image: url('../images/icons/help-circle.svg');
+}
+
+edirom-desktop::part(clock) {
+    padding: 0;
+    color: #3d414d;
+    font-size: 14px;
+    text-align: right;
 }
 
 /* Toggles (measures, annotations): 32px buttons, 16px apart. Pressed: light blue background. */
