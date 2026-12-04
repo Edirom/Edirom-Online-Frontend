@@ -156,6 +156,9 @@ Ext.define('EdiromOnline.controller.desktop.Desktop', {
         Ext.getStore('Works').each(function(work) {
             works.push({ id: work.get('id'), title: work.get('title') });
         });
+        // TEMP DESIGN MOCK (remove after the top bar design is finished): a second work
+        // so the top bar shows its select. Do not select it, it is not a real work.
+        works.push({ id: 'temp-design-mock', title: 'Fiedellieder für Bariton, Violine und Klavier nach Texten von Theodor Storm' });
         this.desktop.works = works;
     },
 

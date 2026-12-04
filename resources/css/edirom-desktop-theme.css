@@ -61,6 +61,22 @@ edirom-desktop::part(search-button) {
     --edirom-icon-color: #ffffff;
 }
 
+/* Icons from resources/images/icons (the paths are relative to this stylesheet). */
+edirom-desktop::part(chevron) {
+    -webkit-mask-image: url('../images/icons/chevron-down.svg');
+    mask-image: url('../images/icons/chevron-down.svg');
+}
+
+edirom-desktop::part(chevron-open) {
+    -webkit-mask-image: url('../images/icons/chevron-up.svg');
+    mask-image: url('../images/icons/chevron-up.svg');
+}
+
+edirom-desktop::part(search-icon) {
+    -webkit-mask-image: url('../images/icons/search.svg');
+    mask-image: url('../images/icons/search.svg');
+}
+
 edirom-desktop::part(home-label) {
     color: var(--text-color);
     font-size: 18px;
