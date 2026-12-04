@@ -90,6 +90,30 @@
 			overflow-wrap: break-word;
 			word-wrap: break-word;
 		}
+
+		/* CITATION.cff in the About window, see CffRenderer.js */
+		section.cff {
+			/* metadata, not running text: no justification or first-line indents (e.g. from edition CSS) */
+			p, dt, dd {
+				text-align: left;
+				text-indent: 0;
+			}
+			.cff-abstract, .cff-message {
+				margin-bottom: 1em;
+			}
+			.cff-message {
+				font-style: italic;
+			}
+			dl.cff, dl.cff dl {
+				column-gap: 1em;
+			}
+			/* nested lists start on their own row below their label, set off from what follows */
+			dl.cff dt + dd.nested {
+				grid-column: 1 / -1;
+				margin-left: 1em;
+				margin-bottom: 1em;
+			}
+		}
 		
 	//todo	
 		span.smallcaps { font-variant: small-caps; }
