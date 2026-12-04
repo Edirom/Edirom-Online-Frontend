@@ -67,8 +67,6 @@ edirom-desktop::part(bar) {
     box-shadow: none;
 }
 
-/* Task bar: the host keeps the inset around the card (16px at the sides, 15px below), so the
-   metrics of the desktop (offsetHeight) include it. The card itself is the exported "bar". */
 edirom-desktop::part(taskbar) {
     box-sizing: border-box;
     padding: 0 16px 15px;
@@ -84,7 +82,6 @@ edirom-desktop::part(taskbar-bar) {
     box-shadow: var(--edirom-bar-shadow);
 }
 
-/* Dividers: one look for the top bar and the task bar. */
 edirom-desktop::part(taskbar-separator),
 edirom-desktop::part(topbar-separator) {
     align-self: center;
@@ -95,7 +92,6 @@ edirom-desktop::part(topbar-separator) {
     background: var(--divider-color);
 }
 
-/* Square icon buttons (32px): layout switcher, app tools and toggles. */
 edirom-desktop::part(layout-tool),
 edirom-desktop::part(app-tool),
 edirom-desktop::part(toggle-tool) {
@@ -104,8 +100,6 @@ edirom-desktop::part(toggle-tool) {
     border-radius: var(--edirom-control-radius);
 }
 
-/* Hover of the app tools, toggles and the language button. The layout tools sit on a mist
-   background, so they get the surface color instead. */
 edirom-desktop::part(app-tool):hover,
 edirom-desktop::part(toggle-tool):hover,
 edirom-desktop::part(language-button):hover {
@@ -118,14 +112,12 @@ edirom-desktop::part(layout-tool):hover {
     box-shadow: none;
 }
 
-/* Pressed: light blue. */
 edirom-desktop::part(toggle-tool tool-pressed),
 edirom-desktop::part(toggle-tool tool-pressed):hover {
     background-color: var(--edirom-selected-background);
     box-shadow: none;
 }
 
-/* Layout switcher: a rounded group of four 32px buttons. */
 edirom-desktop::part(layout-switcher) {
     box-sizing: border-box;
     gap: 8px;
@@ -134,13 +126,10 @@ edirom-desktop::part(layout-switcher) {
     background: var(--mist-color);
 }
 
-/* Groups of the left side are 17px apart; the window tabs follow after the separator. */
 edirom-desktop::part(tools-start) {
     gap: 17px;
 }
 
-/* Window tabs: 200px wide, 40px high, with the window icon (task-icon) before the title.
-   The active tab is light blue with a bold blue title. */
 edirom-desktop::part(window-bar) {
     gap: 10px;
 }
@@ -161,7 +150,6 @@ edirom-desktop::part(task-button):hover {
     background: color-mix(in srgb, var(--mist-color) 85%, var(--sky-color));
 }
 
-/* The outline sits inside the tab, because the window bar clips anything outside of it. */
 edirom-desktop::part(task-button):focus-visible {
     outline-offset: -3px;
 }
@@ -177,8 +165,6 @@ edirom-desktop::part(task-button-active):hover {
     background: color-mix(in srgb, var(--edirom-selected-background) 88%, var(--sky-color));
 }
 
-/* Right side: items 18px apart. About and help are 32px buttons, 10px apart. The language switch
-   (and the separator after it) only show up with show-language-switch. */
 edirom-desktop::part(end-side),
 edirom-desktop::part(tools-end) {
     gap: 18px;
@@ -188,7 +174,6 @@ edirom-desktop::part(app-tools) {
     gap: 10px;
 }
 
-/* Language switch: a 40px dropdown button with the code of the current language and a chevron. */
 edirom-desktop::part(language-button) {
     box-sizing: border-box;
     gap: 9px;
@@ -209,10 +194,6 @@ edirom-desktop::part(language-chevron) {
     color: var(--icon-color);
 }
 
-/* Popup cards ("geöffnet" state): the language list here, the list of the work select in
-   edirom-topbar.js (it reads the same --edirom-popup-* properties). One row per entry; the
-   current entry is light blue with a bold blue name, the hovered or focused row is mist.
-   The language card sits 14px above the button and starts 8px left of it. */
 edirom-desktop::part(language-menu) {
     --edirom-desktop-menu-item-gap: 4px;
     width: 224px;
@@ -250,7 +231,6 @@ edirom-desktop::part(language-item language-item-checked):focus-visible {
     font-weight: 700;
 }
 
-/* A keyboard user still sees which row has focus. */
 edirom-desktop::part(language-item):focus-visible {
     outline: 2px solid var(--primary-color);
     outline-offset: -2px;
@@ -284,13 +264,10 @@ edirom-desktop::part(clock) {
     text-align: right;
 }
 
-/* Toggles (measures, annotations): 16px apart. */
 edirom-desktop::part(toggle-tools) {
     gap: 16px;
 }
 
-/* Concordance navigator: a 36px blue tile with the white glyph of the Figma design. The glyph is
-   drawn as an image (no mask), so it keeps its white colour. The tile is the same when pressed. */
 edirom-desktop::part(concordance-tool) {
     width: 36px;
     height: 36px;
@@ -321,8 +298,6 @@ edirom-desktop::part(tool-icon-concordance-navigator) {
     background-repeat: no-repeat;
 }
 
-/* German interface: the white 'K' (Konkordanz) instead of the 'C'. The desktop's lang attribute is
-   set from the application language. */
 edirom-desktop[lang="de"]::part(tool-icon-concordance-navigator) {
     background-image: url('../images/icons/ic-konkordanzen-white.svg');
 }
@@ -348,9 +323,11 @@ edirom-desktop::part(search) {
 }
 
 edirom-desktop::part(search-field) {
+    align-self: stretch;
     min-height: 0;
-    padding: 0;
+    padding: 0 10px;
     border: 0;
+    border-radius: 10px;
     background: transparent;
     color: var(--slate-color);
 }
@@ -367,7 +344,6 @@ edirom-desktop::part(search-button):focus-visible {
     outline-offset: 1px;
 }
 
-/* Icons from resources/images/icons (the paths are relative to this stylesheet). */
 edirom-desktop::part(chevron),
 edirom-desktop::part(language-chevron) {
     -webkit-mask-image: url('../images/icons/chevron-down.svg');
