@@ -449,7 +449,7 @@ Ext.define('EdiromOnline.controller.desktop.Desktop', {
 
         window.setCookie('edirom-language', lang);
         if (window.confirm(window.getLangString('controller.desktop.TaskBar_confirmReload')))
-            window.location.href = window.location.protocol + '//' + window.location.host + window.location.pathname + '?edition=' + this.application.getActiveEdition() + '&work=' + this.application.activeWork;
+            window.location.href = window.location.protocol + '//' + window.location.host + window.location.pathname + '?edition=' + this.application.getActiveEdition() + '&work=' + this.application.activeWork + '&lang=' + encodeURIComponent(lang);
     },
 
     //------------------------------------------------------

@@ -345,6 +345,12 @@ edirom-desktop::part(tool-icon-concordance-navigator) {
     background-repeat: no-repeat;
 }
 
+/* German interface: the white 'K' (Konkordanz) instead of the 'C'. The desktop's lang attribute is
+   set from the application language. */
+edirom-desktop[lang="de"]::part(tool-icon-concordance-navigator) {
+    background-image: url('../images/icons/ic-konkordanzen-white.svg');
+}
+
 edirom-desktop::part(work-switch) {
     font-size: 14px;
     max-width: 560px;
