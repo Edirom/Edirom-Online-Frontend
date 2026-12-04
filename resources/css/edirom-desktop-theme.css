@@ -15,7 +15,8 @@
     --edirom-desktop-background: #D6DCE1;
     --edirom-topbar-height: 64px;
     --edirom-topbar-search-width: 238px;
-    --edirom-taskbar-height: 42px;
+    --edirom-taskbar-height: 56px;
+    --edirom-taskbar-font: 13px/normal 'PT Sans', sans-serif;
 }
 
 edirom-desktop::part(surface) {
@@ -28,6 +29,140 @@ edirom-desktop::part(topbar) {
 
 edirom-desktop::part(bar) {
     background: #ffffff;
+}
+
+/* Task bar: the host keeps the inset around the card (16px at the sides, 15px below), so the
+   metrics of the desktop (offsetHeight) include it. The card itself is the exported "bar". */
+edirom-desktop::part(taskbar) {
+    box-sizing: border-box;
+    padding: 0 16px 15px;
+    background: var(--edirom-desktop-background);
+}
+
+edirom-desktop::part(taskbar-bar) {
+    gap: 17px;
+    padding: 7px 16px 7px 10px;
+    border: 1px solid #e4e6eb;
+    border-radius: 18px;
+    background: #ffffff;
+    box-shadow: 0 8px 3.5px rgba(72, 89, 102, 0.15);
+}
+
+/* Layout switcher: a rounded group of four 32px buttons. */
+edirom-desktop::part(layout-switcher) {
+    box-sizing: border-box;
+    gap: 8px;
+    padding: 3px 4px;
+    border-radius: 10px;
+    background: var(--mist-color);
+}
+
+edirom-desktop::part(layout-tool) {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+}
+
+edirom-desktop::part(layout-tool):hover {
+    background-color: #ffffff;
+    box-shadow: none;
+}
+
+edirom-desktop::part(tool-icon-sort-cascade) {
+    -webkit-mask-image: url('../images/icons/default.svg');
+    mask-image: url('../images/icons/default.svg');
+}
+
+edirom-desktop::part(tool-icon-sort-grid) {
+    -webkit-mask-image: url('../images/icons/layout-grid.svg');
+    mask-image: url('../images/icons/layout-grid.svg');
+}
+
+edirom-desktop::part(tool-icon-sort-vertical) {
+    -webkit-mask-image: url('../images/icons/layout-rows.svg');
+    mask-image: url('../images/icons/layout-rows.svg');
+}
+
+edirom-desktop::part(tool-icon-sort-horizontal) {
+    -webkit-mask-image: url('../images/icons/layout-columns.svg');
+    mask-image: url('../images/icons/layout-columns.svg');
+}
+
+/* Groups of the left side are 17px apart; the window tabs follow after the separator. */
+edirom-desktop::part(tools-start) {
+    gap: 17px;
+}
+
+edirom-desktop::part(taskbar-separator) {
+    align-self: center;
+    width: 1px;
+    height: 24px;
+    margin: 0;
+    background: #b7b7b7;
+}
+
+/* Toggles (measures, annotations): 32px buttons, 16px apart. Pressed: light blue background. */
+edirom-desktop::part(toggle-tools) {
+    gap: 16px;
+}
+
+edirom-desktop::part(toggle-tool) {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+}
+
+edirom-desktop::part(toggle-tool):hover {
+    background-color: var(--mist-color);
+    box-shadow: none;
+}
+
+edirom-desktop::part(toggle-tool tool-pressed),
+edirom-desktop::part(toggle-tool tool-pressed):hover {
+    background-color: var(--ice-color);
+    box-shadow: none;
+}
+
+edirom-desktop::part(tool-icon-toggle-measures) {
+    -webkit-mask-image: url('../images/icons/number.svg');
+    mask-image: url('../images/icons/number.svg');
+}
+
+edirom-desktop::part(tool-icon-toggle-annotations) {
+    -webkit-mask-image: url('../images/icons/message.svg');
+    mask-image: url('../images/icons/message.svg');
+}
+
+/* Concordance navigator: a 36px blue tile with the white glyph of the Figma design. The glyph is
+   drawn as an image (no mask), so it keeps its white colour. The tile is the same when pressed. */
+edirom-desktop::part(concordance-tool) {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background-color: var(--primary-color);
+    box-shadow: none;
+}
+
+edirom-desktop::part(concordance-tool):hover,
+edirom-desktop::part(concordance-tool tool-pressed):hover {
+    background-color: color-mix(in srgb, var(--primary-color) 90%, black);
+    box-shadow: none;
+}
+
+edirom-desktop::part(concordance-tool tool-pressed) {
+    background-color: var(--primary-color);
+    box-shadow: none;
+}
+
+edirom-desktop::part(tool-icon-concordance-navigator) {
+    width: 36px;
+    height: 36px;
+    -webkit-mask-image: none;
+    mask-image: none;
+    background-color: transparent;
+    background-image: url('../images/icons/ic-Concordance-white.svg');
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
 }
 
 edirom-desktop::part(work-switch) {
