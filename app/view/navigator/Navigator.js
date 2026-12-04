@@ -54,14 +54,5 @@ Ext.define('EdiromOnline.view.navigator.Navigator', {
         me.html = `<edirom-navigator id="${me.id}-navigator"></edirom-navigator>`;
 
         me.callParent();
-    },
-
-    getUserHeight: function() {
-        return this.userHeight;
-    },
-
-    onResize: function(resizer, width, height) {
-        var me = this;
-        me.userHeight = height;
     }
 });
