@@ -1,10 +1,12 @@
 /* Global styles and CSS variables 
 *
 * This file is used to define the global styles and CSS variables for the application.
+* It is the only place with raw color values; edirom-desktop-theme.css only refers to them.
 * 
 */
 
 :root {
+    /* Brand and text */
     --primary-color: #1C6FC4;
     --secondary-color: #cacaca;
     --text-color: #161821;
@@ -14,4 +16,11 @@
     --ice-color: #E8F2FC;
     --mist-color: #EEF3F8;
     --slate-color: #5A5F6E;
+
+    /* Surfaces, lines and shadows */
+    --surface-color: #FFFFFF;
+    --desktop-background-color: #D6DCE1;
+    --border-color: #D4D7DF;
+    --divider-color: #B7B7B7;
+    --shadow-color: #485966;
 }

@@ -7,21 +7,43 @@
  *
  * Custom properties inherit into shadow DOM, so setting them on :root reaches
  * the components. See resources/js/edirom-desktop/README.md ("Styling").
+ *
+ * Colors: this file contains no raw color values. The palette lives in global.css
+ * (--primary-color, --mist-color, --border-color, ...), which is loaded before this file.
+ * Everything that repeats (control size, hover and selected looks, popup card, divider) is
+ * defined once in :root and used through the shared selectors below.
  */
 
 :root {
-    --edirom-desktop-bar-background: #cccccc;
-    --edirom-desktop-font: 13px/1.3 'PT Sans', sans-serif;
-    --edirom-desktop-background: #D6DCE1;
+    --edirom-font-family: 'PT Sans', sans-serif;
+
+    /* Bars and desktop */
+    --edirom-desktop-bar-background: var(--surface-color);
+    --edirom-desktop-font: 13px/1.3 var(--edirom-font-family);
+    --edirom-desktop-background: var(--desktop-background-color);
     --edirom-topbar-height: 64px;
     --edirom-topbar-search-width: 238px;
     --edirom-taskbar-height: 56px;
     --edirom-taskbar-button-width: 200px;
-    --edirom-taskbar-font: 13px/normal 'PT Sans', sans-serif;
+    --edirom-taskbar-font: 13px/normal var(--edirom-font-family);
+
+    /* Shared by all buttons, inputs and rows */
+    --edirom-control-size: 32px;
+    --edirom-control-radius: 10px;
+    --edirom-hover-background: var(--mist-color);
+    --edirom-selected-background: var(--ice-color);
+    --edirom-selected-color: var(--deep-blue-color);
+
+    /* Shared by all popup cards (language menu, list of the work select) */
+    --edirom-popup-background: var(--surface-color);
+    --edirom-popup-shadow: 0 6px 8px color-mix(in srgb, var(--shadow-color) 25%, transparent);
+
+    /* Shadow of the bars */
+    --edirom-bar-shadow: 0 8px 9px 0 color-mix(in srgb, var(--shadow-color) 15%, transparent);
 }
 
 edirom-desktop::part(surface) {
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--surface-color) 40%, transparent);
 }
 
 /* The topbar casts its shadow onto the workspace below. The surface is positioned and follows
@@ -30,11 +52,13 @@ edirom-desktop::part(surface) {
 edirom-desktop::part(topbar) {
     position: relative;
     z-index: 1;
-    box-shadow: 0 1px 0 #cdd0d9, 0 8px 9px 0 rgba(72, 89, 102, 0.15);
+    box-shadow: 0 1px 0 var(--border-color), var(--edirom-bar-shadow);
 }
 
+/* The shadow comes from the host above; the bar itself has none. */
 edirom-desktop::part(bar) {
-    background: #ffffff;
+    background: var(--surface-color);
+    box-shadow: none;
 }
 
 /* Task bar: the host keeps the inset around the card (16px at the sides, 15px below), so the
@@ -48,10 +72,51 @@ edirom-desktop::part(taskbar) {
 edirom-desktop::part(taskbar-bar) {
     gap: 17px;
     padding: 7px 16px 7px 10px;
-    border: 1px solid #e4e6eb;
+    border: 1px solid var(--border-color);
     border-radius: 18px;
-    background: #ffffff;
-    box-shadow: 0 8px 3.5px rgba(72, 89, 102, 0.15);
+    background: var(--surface-color);
+    box-shadow: var(--edirom-bar-shadow);
+}
+
+/* Dividers: one look for the top bar and the task bar. */
+edirom-desktop::part(taskbar-separator),
+edirom-desktop::part(topbar-separator) {
+    align-self: center;
+    width: 1px;
+    height: 24px;
+    margin: 0;
+    border: 0;
+    background: var(--divider-color);
+}
+
+/* Square icon buttons (32px): layout switcher, app tools and toggles. */
+edirom-desktop::part(layout-tool),
+edirom-desktop::part(app-tool),
+edirom-desktop::part(toggle-tool) {
+    width: var(--edirom-control-size);
+    height: var(--edirom-control-size);
+    border-radius: var(--edirom-control-radius);
+}
+
+/* Hover of the app tools, toggles and the language button. The layout tools sit on a mist
+   background, so they get the surface color instead. */
+edirom-desktop::part(app-tool):hover,
+edirom-desktop::part(toggle-tool):hover,
+edirom-desktop::part(language-button):hover {
+    background-color: var(--edirom-hover-background);
+    box-shadow: none;
+}
+
+edirom-desktop::part(layout-tool):hover {
+    background-color: var(--surface-color);
+    box-shadow: none;
+}
+
+/* Pressed: light blue. */
+edirom-desktop::part(toggle-tool tool-pressed),
+edirom-desktop::part(toggle-tool tool-pressed):hover {
+    background-color: var(--edirom-selected-background);
+    box-shadow: none;
 }
 
 /* Layout switcher: a rounded group of four 32px buttons. */
@@ -59,52 +124,13 @@ edirom-desktop::part(layout-switcher) {
     box-sizing: border-box;
     gap: 8px;
     padding: 3px 4px;
-    border-radius: 10px;
+    border-radius: var(--edirom-control-radius);
     background: var(--mist-color);
-}
-
-edirom-desktop::part(layout-tool) {
-    width: 32px;
-    height: 32px;
-    border-radius: 10px;
-}
-
-edirom-desktop::part(layout-tool):hover {
-    background-color: #ffffff;
-    box-shadow: none;
-}
-
-edirom-desktop::part(tool-icon-sort-cascade) {
-    -webkit-mask-image: url('../images/icons/default.svg');
-    mask-image: url('../images/icons/default.svg');
-}
-
-edirom-desktop::part(tool-icon-sort-grid) {
-    -webkit-mask-image: url('../images/icons/layout-grid.svg');
-    mask-image: url('../images/icons/layout-grid.svg');
-}
-
-edirom-desktop::part(tool-icon-sort-vertical) {
-    -webkit-mask-image: url('../images/icons/layout-rows.svg');
-    mask-image: url('../images/icons/layout-rows.svg');
-}
-
-edirom-desktop::part(tool-icon-sort-horizontal) {
-    -webkit-mask-image: url('../images/icons/layout-columns.svg');
-    mask-image: url('../images/icons/layout-columns.svg');
 }
 
 /* Groups of the left side are 17px apart; the window tabs follow after the separator. */
 edirom-desktop::part(tools-start) {
     gap: 17px;
-}
-
-edirom-desktop::part(taskbar-separator) {
-    align-self: center;
-    width: 1px;
-    height: 24px;
-    margin: 0;
-    background: #b7b7b7;
 }
 
 /* Window tabs: 200px wide, 40px high, with the window icon (task-icon) before the title.
@@ -117,16 +143,16 @@ edirom-desktop::part(task-button) {
     gap: 5px;
     min-height: 40px;
     padding: 7px 10px;
-    border: 1px solid #d4d7df;
-    border-radius: 10px;
-    background: #f5f5f5;
+    border: 1px solid var(--border-color);
+    border-radius: var(--edirom-control-radius);
+    background: var(--mist-color);
     box-shadow: none;
     color: var(--text-color);
     font-weight: 400;
 }
 
 edirom-desktop::part(task-button):hover {
-    background: var(--mist-color);
+    background: color-mix(in srgb, var(--mist-color) 85%, var(--sky-color));
 }
 
 /* The outline sits inside the tab, because the window bar clips anything outside of it. */
@@ -135,14 +161,14 @@ edirom-desktop::part(task-button):focus-visible {
 }
 
 edirom-desktop::part(task-button-active) {
-    border-color: #c3ddf5;
-    background: var(--ice-color);
-    color: var(--deep-blue-color);
+    border-color: var(--sky-color);
+    background: var(--edirom-selected-background);
+    color: var(--edirom-selected-color);
     font-weight: 700;
 }
 
 edirom-desktop::part(task-button-active):hover {
-    background: color-mix(in srgb, var(--ice-color) 88%, var(--sky-color));
+    background: color-mix(in srgb, var(--edirom-selected-background) 88%, var(--sky-color));
 }
 
 /* Right side: items 18px apart. About and help are 32px buttons, 10px apart. The language switch
@@ -156,42 +182,16 @@ edirom-desktop::part(app-tools) {
     gap: 10px;
 }
 
-edirom-desktop::part(app-tool) {
-    width: 32px;
-    height: 32px;
-    border-radius: 10px;
-}
-
-edirom-desktop::part(app-tool):hover {
-    background-color: var(--mist-color);
-    box-shadow: none;
-}
-
-edirom-desktop::part(tool-icon-about) {
-    -webkit-mask-image: url('../images/icons/info.svg');
-    mask-image: url('../images/icons/info.svg');
-}
-
-edirom-desktop::part(tool-icon-help) {
-    -webkit-mask-image: url('../images/icons/help-circle.svg');
-    mask-image: url('../images/icons/help-circle.svg');
-}
-
 /* Language switch: a 40px dropdown button with the code of the current language and a chevron. */
 edirom-desktop::part(language-button) {
     box-sizing: border-box;
     gap: 9px;
     height: 40px;
     padding: 0 8px 0 11px;
-    border: 1px solid #dadde4;
-    border-radius: 10px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--edirom-control-radius);
+    background: var(--surface-color);
     color: var(--text-color);
-}
-
-edirom-desktop::part(language-button):hover {
-    background: var(--mist-color);
-    box-shadow: none;
 }
 
 edirom-desktop::part(language-code) {
@@ -200,15 +200,13 @@ edirom-desktop::part(language-code) {
 }
 
 edirom-desktop::part(language-chevron) {
-    color: #3b404e;
-    -webkit-mask-image: url('../images/icons/chevron-down.svg');
-    mask-image: url('../images/icons/chevron-down.svg');
+    color: var(--icon-color);
 }
 
-/* Language list ("geöffnet" state): a white card above the button, one 36px row per language with
-   a code badge and the name. The current language is light blue with a blue badge and a bold blue
-   name; the hovered or focused row is light grey. The card sits 14px above the button and starts
-   8px left of it. */
+/* Popup cards ("geöffnet" state): the language list here, the list of the work select in
+   edirom-topbar.js (it reads the same --edirom-popup-* properties). One row per entry; the
+   current entry is light blue with a bold blue name, the hovered or focused row is mist.
+   The language card sits 14px above the button and starts 8px left of it. */
 edirom-desktop::part(language-menu) {
     --edirom-desktop-menu-item-gap: 4px;
     width: 224px;
@@ -217,8 +215,8 @@ edirom-desktop::part(language-menu) {
     margin: -14px 0 0 -8px;
     border: 0;
     border-radius: 14px;
-    background: #ffffff;
-    box-shadow: 0 6px 8px rgba(72, 89, 102, 0.25);
+    background: var(--edirom-popup-background);
+    box-shadow: var(--edirom-popup-shadow);
     color: var(--text-color);
 }
 
@@ -226,7 +224,7 @@ edirom-desktop::part(language-item) {
     gap: 14px;
     height: 36px;
     padding: 0 12px;
-    border-radius: 10px;
+    border-radius: var(--edirom-control-radius);
     background: transparent;
     color: var(--text-color);
     font-size: 15px;
@@ -235,15 +233,14 @@ edirom-desktop::part(language-item) {
 
 edirom-desktop::part(language-item):hover,
 edirom-desktop::part(language-item):focus-visible {
-    background: #f1f2f6;
-    outline: none;
+    background: var(--edirom-hover-background);
 }
 
 edirom-desktop::part(language-item language-item-checked),
 edirom-desktop::part(language-item language-item-checked):hover,
 edirom-desktop::part(language-item language-item-checked):focus-visible {
-    background: var(--ice-color);
-    color: var(--deep-blue-color);
+    background: var(--edirom-selected-background);
+    color: var(--edirom-selected-color);
     font-weight: 700;
 }
 
@@ -263,7 +260,7 @@ edirom-desktop::part(language-badge) {
     padding-top: 3px;
     border-radius: 6px;
     background: var(--mist-color);
-    color: #3d414d;
+    color: var(--icon-color);
     font-size: 13px;
     font-weight: 700;
     line-height: 20px;
@@ -271,46 +268,19 @@ edirom-desktop::part(language-badge) {
 
 edirom-desktop::part(language-badge language-badge-checked) {
     background: var(--primary-color);
-    color: #ffffff;
+    color: var(--surface-color);
 }
 
 edirom-desktop::part(clock) {
     padding: 0;
-    color: #3d414d;
+    color: var(--icon-color);
     font-size: 14px;
     text-align: right;
 }
 
-/* Toggles (measures, annotations): 32px buttons, 16px apart. Pressed: light blue background. */
+/* Toggles (measures, annotations): 16px apart. */
 edirom-desktop::part(toggle-tools) {
     gap: 16px;
-}
-
-edirom-desktop::part(toggle-tool) {
-    width: 32px;
-    height: 32px;
-    border-radius: 10px;
-}
-
-edirom-desktop::part(toggle-tool):hover {
-    background-color: var(--mist-color);
-    box-shadow: none;
-}
-
-edirom-desktop::part(toggle-tool tool-pressed),
-edirom-desktop::part(toggle-tool tool-pressed):hover {
-    background-color: var(--ice-color);
-    box-shadow: none;
-}
-
-edirom-desktop::part(tool-icon-toggle-measures) {
-    -webkit-mask-image: url('../images/icons/number.svg');
-    mask-image: url('../images/icons/number.svg');
-}
-
-edirom-desktop::part(tool-icon-toggle-annotations) {
-    -webkit-mask-image: url('../images/icons/message.svg');
-    mask-image: url('../images/icons/message.svg');
 }
 
 /* Concordance navigator: a 36px blue tile with the white glyph of the Figma design. The glyph is
@@ -318,7 +288,7 @@ edirom-desktop::part(tool-icon-toggle-annotations) {
 edirom-desktop::part(concordance-tool) {
     width: 36px;
     height: 36px;
-    border-radius: 10px;
+    border-radius: var(--edirom-control-radius);
     background-color: var(--primary-color);
     box-shadow: none;
 }
@@ -356,14 +326,19 @@ edirom-desktop::part(work-switch) {
     max-width: 560px;
 }
 
+edirom-desktop::part(home-label) {
+    color: var(--text-color);
+    font-size: 18px;
+    font-weight: 700;
+}
+
 edirom-desktop::part(search) {
     box-sizing: border-box;
     height: 40px;
-    padding: 4px;
-    padding-left: 14px;
-    border: 1px solid #cdd0d9;
+    padding: 4px 4px 4px 14px;
+    border: 1px solid var(--border-color);
     border-radius: 9999px;
-    background: #f4f7fa;
+    background: var(--mist-color);
 }
 
 edirom-desktop::part(search-field) {
@@ -371,15 +346,15 @@ edirom-desktop::part(search-field) {
     padding: 0;
     border: 0;
     background: transparent;
-    color: #515151;
+    color: var(--slate-color);
 }
 
 edirom-desktop::part(search-button) {
-    width: 32px;
-    height: 32px;
+    width: var(--edirom-control-size);
+    height: var(--edirom-control-size);
     border-radius: 50%;
     background: var(--primary-color);
-    --edirom-icon-color: #ffffff;
+    --edirom-icon-color: var(--surface-color);
 }
 
 edirom-desktop::part(search-button):focus-visible {
@@ -387,7 +362,8 @@ edirom-desktop::part(search-button):focus-visible {
 }
 
 /* Icons from resources/images/icons (the paths are relative to this stylesheet). */
-edirom-desktop::part(chevron) {
+edirom-desktop::part(chevron),
+edirom-desktop::part(language-chevron) {
     -webkit-mask-image: url('../images/icons/chevron-down.svg');
     mask-image: url('../images/icons/chevron-down.svg');
 }
@@ -402,8 +378,42 @@ edirom-desktop::part(search-icon) {
     mask-image: url('../images/icons/search.svg');
 }
 
-edirom-desktop::part(home-label) {
-    color: var(--text-color);
-    font-size: 18px;
-    font-weight: 700;
+edirom-desktop::part(tool-icon-sort-cascade) {
+    -webkit-mask-image: url('../images/icons/default.svg');
+    mask-image: url('../images/icons/default.svg');
+}
+
+edirom-desktop::part(tool-icon-sort-grid) {
+    -webkit-mask-image: url('../images/icons/layout-grid.svg');
+    mask-image: url('../images/icons/layout-grid.svg');
+}
+
+edirom-desktop::part(tool-icon-sort-vertical) {
+    -webkit-mask-image: url('../images/icons/layout-rows.svg');
+    mask-image: url('../images/icons/layout-rows.svg');
+}
+
+edirom-desktop::part(tool-icon-sort-horizontal) {
+    -webkit-mask-image: url('../images/icons/layout-columns.svg');
+    mask-image: url('../images/icons/layout-columns.svg');
+}
+
+edirom-desktop::part(tool-icon-about) {
+    -webkit-mask-image: url('../images/icons/info.svg');
+    mask-image: url('../images/icons/info.svg');
+}
+
+edirom-desktop::part(tool-icon-help) {
+    -webkit-mask-image: url('../images/icons/help-circle.svg');
+    mask-image: url('../images/icons/help-circle.svg');
+}
+
+edirom-desktop::part(tool-icon-toggle-measures) {
+    -webkit-mask-image: url('../images/icons/number.svg');
+    mask-image: url('../images/icons/number.svg');
+}
+
+edirom-desktop::part(tool-icon-toggle-annotations) {
+    -webkit-mask-image: url('../images/icons/message.svg');
+    mask-image: url('../images/icons/message.svg');
 }
