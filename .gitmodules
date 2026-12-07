@@ -40,3 +40,6 @@
 [submodule "resources/js/edirom-desktop"]
 	path = resources/js/edirom-desktop
 	url = https://github.com/Edirom/edirom-desktop.git
+[submodule "resources/js/edirom-keycloak-handler"]
+	path = resources/js/edirom-keycloak-handler
+	url = https://github.com/Edirom/edirom-keycloak-handler.git
