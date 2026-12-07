@@ -533,6 +533,22 @@ Ext.define('EdiromOnline.view.window.image.ImageViewer', {
         var me = this;
         if(!me.webComponent || !me.rect) return;
 
+        // The web component can finish loading its tiles while the ExtJS wrapper
+        // is still hidden or not rendered yet (e.g. a measure-based viewer that
+        // has just been created). In that state `me.el` is undefined, so calling
+        // getWidth()/getHeight() below would throw "Cannot read properties of
+        // undefined (reading 'getWidth')". Defer the fit until afterrender.
+        if(!me.rendered || !me.el) {
+            if(!me._fitAfterRender) {
+                me._fitAfterRender = true;
+                me.on('afterrender', function() {
+                    me._fitAfterRender = false;
+                    me.fitStoredRect();
+                }, me, {single: true});
+            }
+            return;
+        }
+
         // Ensure OSD's viewport matches the current container size (its autoResize
         // does not fire in this embedding) before fitting the stored rectangle.
         me.syncViewerSize();
