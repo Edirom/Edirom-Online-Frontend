@@ -33,6 +33,8 @@
     --edirom-hover-background: var(--mist-color);
     --edirom-selected-background: var(--ice-color);
     --edirom-selected-color: var(--deep-blue-color);
+    /* Hover of the solid blue controls (concordance navigator, search button) */
+    --edirom-primary-hover-background: color-mix(in srgb, var(--primary-color) 90%, black);
 
     /* Shared by all popup cards (language menu, list of the work select) */
     --edirom-popup-background: var(--surface-color);
@@ -278,7 +280,7 @@ edirom-desktop::part(concordance-tool) {
 
 edirom-desktop::part(concordance-tool):hover,
 edirom-desktop::part(concordance-tool tool-pressed):hover {
-    background-color: color-mix(in srgb, var(--primary-color) 90%, black);
+    background-color: var(--edirom-primary-hover-background);
     box-shadow: none;
 }
 
@@ -311,6 +313,7 @@ edirom-desktop::part(home-label) {
     color: var(--text-color);
     font-size: 18px;
     font-weight: 700;
+    padding-right: 20px;
 }
 
 edirom-desktop::part(search) {
@@ -330,6 +333,8 @@ edirom-desktop::part(search-field) {
     border-radius: 10px;
     background: transparent;
     color: var(--slate-color);
+    -webkit-appearance: none;
+    appearance: none;
 }
 
 edirom-desktop::part(search-button) {
@@ -338,6 +343,10 @@ edirom-desktop::part(search-button) {
     border-radius: 50%;
     background: var(--primary-color);
     --edirom-icon-color: var(--surface-color);
+}
+
+edirom-desktop::part(search-button):hover {
+    background-color: var(--edirom-primary-hover-background);
 }
 
 edirom-desktop::part(search-button):focus-visible {
