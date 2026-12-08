@@ -119,6 +119,7 @@ Ext.define('EdiromOnline.view.window.image.ImageViewer', {
                   'layers-data="{}" ' +
                   'visible-layers="[]" ' +
                   'overlay-stylesheets="[]" ' +
+                  'overlay-scope="" ' +
                   'view-mode="">' +
                   '</edirom-image-viewer>' +
                   '</div>' + openseadragonEvents;
@@ -146,6 +147,14 @@ Ext.define('EdiromOnline.view.window.image.ImageViewer', {
             overlayStylesheets.push(additionalCssPath.split('/db/')[1]);
         }
         me.webComponent.setAttribute('overlay-stylesheets', Ext.JSON.encode(overlayStylesheets));
+
+        // The edition CSS cloned into the shadow root is usually scoped to the
+        // light-DOM window wrapper (`.ediromWindow`). That ancestor does not
+        // exist inside the shadow tree, so tell the component to reproduce the
+        // scope inside it; otherwise selectors such as
+        // `.ediromWindow .annotation .annotIcon` never match and editions lose
+        // their annotation/measure customisations.
+        me.webComponent.setAttribute('overlay-scope', 'ediromWindow');
 
         // Forward the web component's zoom events as ExtJS 'zoomChanged' events.
         me.webComponent.addEventListener('zoom', function(event) {
