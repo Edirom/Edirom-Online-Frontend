@@ -136,6 +136,25 @@ edirom-desktop::part(window-bar) {
     gap: 10px;
 }
 
+edirom-desktop::part(scroll-button) {
+    border-radius: var(--edirom-control-radius);
+    color: var(--icon-color);
+}
+
+edirom-desktop::part(scroll-button):hover {
+    background-color: var(--edirom-hover-background);
+}
+
+edirom-desktop::part(scroll-icon-left) {
+    -webkit-mask-image: url('../images/icons/chevron-left.svg');
+    mask-image: url('../images/icons/chevron-left.svg');
+}
+
+edirom-desktop::part(scroll-icon-right) {
+    -webkit-mask-image: url('../images/icons/chevron-right.svg');
+    mask-image: url('../images/icons/chevron-right.svg');
+}
+
 edirom-desktop::part(task-button) {
     gap: 5px;
     min-height: 40px;
