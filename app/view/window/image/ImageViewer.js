@@ -214,10 +214,21 @@ Ext.define('EdiromOnline.view.window.image.ImageViewer', {
         // Zone overlays (annotations, measure labels, …) are rendered by the
         // component from the pushed zones-data attribute, including the tooltip
         // (the host preloads each zone's server-rendered tooltip HTML into its
-        // zones-data entry). The only host-specific interaction left here is the
-        // click action, run from the component's zone-click event.
+        // zones-data entry). Host-specific interaction is run from the
+        // component's zone events.
         me.webComponent.addEventListener('zone-click', function(event) {
             me.onZoneClick(event.detail);
+        });
+
+        // Hovering an annotation icon highlights that annotation's icons in
+        // every zone it touches, and the zone containers holding them. Key the
+        // highlight by the annotation id on each icon: a zone container is
+        // shared by all annotations on that zone and can only carry one id.
+        me.webComponent.addEventListener('zone-mouseenter', function(event) {
+            me.highlightAnnotation(event.detail);
+        });
+        me.webComponent.addEventListener('zone-mouseleave', function(event) {
+            me.deHighlightAnnotation(event.detail);
         });
 
         // The component owns the annotation filter; when it changes (including
@@ -920,6 +931,50 @@ Ext.define('EdiromOnline.view.window.image.ImageViewer', {
     // e.g. an annotation link), fired from the component's zone-click event.
     onZoneClick: function(detail) {
         if (detail && detail.fn) eval(detail.fn);
+    },
+
+    // Hovering an annotation badge highlights every badge of that annotation
+    // (the annotation may span several zones) and the zone containers holding
+    // them. Overlays live in the web component's shadow root, so a light-DOM
+    // Ext.select() cannot see them. Badge identity comes from the badge's own
+    // data-edirom-annot-id, not the container's: a container can be shared by
+    // several annotations and only carries the id of the first one.
+    highlightAnnotation: function(detail) {
+        this.setAnnotationHighlight(detail, true);
+    },
+
+    deHighlightAnnotation: function(detail) {
+        this.setAnnotationHighlight(detail, false);
+    },
+
+    setAnnotationHighlight: function(detail, highlighted) {
+        var me = this;
+        if (!detail || detail.type !== 'annotation' || detail.id == null) return;
+        if (!me.webComponent || !me.webComponent.shadowRoot) return;
+
+        var annotationId = String(detail.id);
+        var elements = me.webComponent.shadowRoot.querySelectorAll('[data-edirom-annot-id]');
+
+        for (var i = 0; i < elements.length; i++) {
+            var badge = elements[i];
+            if (badge.getAttribute('data-edirom-annot-id') !== annotationId) continue;
+            if (!badge.classList.contains('annotIcon')) continue;
+
+            badge.classList.toggle('combinedHighlight', highlighted);
+
+            // The box-shadow highlight belongs to the overlay container
+            // (`.annotation`), as it did before overlays moved into the shadow
+            // DOM. Walk up to it from the badge.
+            var container = badge.parentNode;
+            while (container && container !== me.webComponent.shadowRoot) {
+                if (container.classList && container.classList.contains('annotation')) break;
+                container = container.parentNode;
+            }
+            if (container && container !== me.webComponent.shadowRoot) {
+                container.classList.toggle('highlighted', highlighted);
+                container.classList.toggle('combinedHighlight', highlighted);
+            }
+        }
     },
 
     getShapes: function(groupName) {
