@@ -52,6 +52,22 @@ Ext.define('EdiromOnline.controller.desktop.Desktop', {
     /** Kinds of windows that get no task button. */
     hiddenInTaskbarKinds: ['concordance-navigator', 'search'],
 
+    /**
+     * Labels used while the eXist language files do not have a key yet. getLangString() returns
+     * the key itself for a missing key; getLabels() then takes the entry from here. Remove an
+     * entry once its key exists in eXist.
+     */
+    fallbackLabels: {
+        en: {
+            scrollWindowsLeft: 'Scroll windows left',
+            scrollWindowsRight: 'Scroll windows right'
+        },
+        de: {
+            scrollWindowsLeft: 'Fenster nach links scrollen',
+            scrollWindowsRight: 'Fenster nach rechts scrollen'
+        }
+    },
+
     labelKeys: {
         home: 'view.desktop.TaskBar_home',
         homeLabel: 'view.desktop.TopBar_homeBtnLabel',
@@ -72,7 +88,9 @@ Ext.define('EdiromOnline.controller.desktop.Desktop', {
         maximize: 'view.desktop.Desktop_Maximize',
         close: 'view.desktop.Desktop_Close',
         closeOther: 'view.desktop.Desktop_CloseOther',
-        closeAll: 'view.desktop.Desktop_CloseAll'
+        closeAll: 'view.desktop.Desktop_CloseAll',
+        scrollWindowsLeft: 'view.desktop.TaskBar_scrollWindowsLeft',
+        scrollWindowsRight: 'view.desktop.TaskBar_scrollWindowsRight'
     },
 
     init: function() {
@@ -100,7 +118,6 @@ Ext.define('EdiromOnline.controller.desktop.Desktop', {
 
         desktop.labels = me.getLabels();
         desktop.lang = window.getLanguage();
-        desktop.showClock = true;
         desktop.measuresVisible = sessionStorage.getItem('edirom-measures-visible-global') === 'true';
         desktop.annotationsVisible = sessionStorage.getItem('edirom-annotations-visible-global') === 'true';
         desktop.activeWork = app.activeWork || null;
@@ -125,7 +142,7 @@ Ext.define('EdiromOnline.controller.desktop.Desktop', {
             'open-about-request': me.openAbout,
             'search-request': function(detail) { me.openSearchWindow(detail.term); },
             'work-select': function(detail) { app.selectWork(detail.workId); },
-            'language-switch-request': me.switchLanguage,
+            'language-change-request': me.switchLanguage,
             'desktop-resize': me.positionNavigator
         };
         Ext.Object.each(handlers, function(type, handler) {
@@ -145,8 +162,11 @@ Ext.define('EdiromOnline.controller.desktop.Desktop', {
 
     getLabels: function() {
         var labels = {};
+        var fallbacks = this.fallbackLabels[window.getLanguage()] || this.fallbackLabels.en;
         Ext.Object.each(this.labelKeys, function(name, key) {
-            labels[name] = getLangString(key);
+            var text = getLangString(key);
+            // A key missing in eXist comes back as the key itself: use the fallback if there is one.
+            labels[name] = (text === key && fallbacks[name]) ? fallbacks[name] : text;
         });
         return labels;
     },
@@ -439,12 +459,13 @@ Ext.define('EdiromOnline.controller.desktop.Desktop', {
         this.application.getController('ToolsController').setGlobalVisibility(type);
     },
 
-    switchLanguage: function() {
-        var lang = window.getLanguage() === 'de' ? 'en' : 'de';
+    /** The language chosen in the language switch of <edirom-desktop>. */
+    switchLanguage: function(detail) {
+        var lang = detail.lang;
 
         window.setCookie('edirom-language', lang);
         if (window.confirm(window.getLangString('controller.desktop.TaskBar_confirmReload')))
-            window.location.href = window.location.protocol + '//' + window.location.host + window.location.pathname + '?edition=' + this.application.getActiveEdition() + '&work=' + this.application.activeWork;
+            window.location.href = window.location.protocol + '//' + window.location.host + window.location.pathname + '?edition=' + this.application.getActiveEdition() + '&work=' + this.application.activeWork + '&lang=' + encodeURIComponent(lang);
     },
 
     //------------------------------------------------------
