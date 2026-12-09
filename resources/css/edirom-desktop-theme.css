@@ -299,13 +299,6 @@ edirom-desktop::part(language-badge language-badge-checked) {
     color: var(--surface-color);
 }
 
-edirom-desktop::part(clock) {
-    padding: 0;
-    color: var(--icon-color);
-    font-size: 14px;
-    text-align: right;
-}
-
 edirom-desktop::part(toggle-tools) {
     gap: 16px;
 }

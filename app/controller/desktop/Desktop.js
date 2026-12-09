@@ -118,7 +118,6 @@ Ext.define('EdiromOnline.controller.desktop.Desktop', {
 
         desktop.labels = me.getLabels();
         desktop.lang = window.getLanguage();
-        desktop.showClock = true;
         desktop.measuresVisible = sessionStorage.getItem('edirom-measures-visible-global') === 'true';
         desktop.annotationsVisible = sessionStorage.getItem('edirom-annotations-visible-global') === 'true';
         desktop.activeWork = app.activeWork || null;
