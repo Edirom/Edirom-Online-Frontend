@@ -114,10 +114,24 @@ edirom-desktop::part(layout-tool):hover {
     box-shadow: none;
 }
 
+edirom-desktop::part(layout-tool tool-pressed),
+edirom-desktop::part(layout-tool tool-pressed):hover {
+    background-color: var(--surface-color);
+    box-shadow: none;
+    --edirom-icon-color: var(--primary-color);
+}
+
 edirom-desktop::part(toggle-tool tool-pressed),
 edirom-desktop::part(toggle-tool tool-pressed):hover {
     background-color: var(--edirom-selected-background);
     box-shadow: none;
+    --edirom-icon-color: var(--primary-color);
+}
+
+edirom-desktop::part(layout-tool):active,
+edirom-desktop::part(app-tool):active,
+edirom-desktop::part(toggle-tool):active {
+    --edirom-icon-color: var(--primary-color);
 }
 
 edirom-desktop::part(layout-switcher) {
