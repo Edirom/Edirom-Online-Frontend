@@ -132,17 +132,24 @@ edirom-desktop::part(tools-start) {
     gap: 17px;
 }
 
+edirom-desktop::part(window-scroller) {
+    gap: 10px;
+}
+
 edirom-desktop::part(window-bar) {
     gap: 10px;
 }
 
 edirom-desktop::part(scroll-button) {
+    width: var(--edirom-control-size);
+    height: 40px;
     border-radius: var(--edirom-control-radius);
+    background: var(--mist-color);
     color: var(--icon-color);
 }
 
 edirom-desktop::part(scroll-button):hover {
-    background-color: var(--edirom-hover-background);
+    background: color-mix(in srgb, var(--mist-color) 85%, var(--sky-color));
 }
 
 edirom-desktop::part(scroll-icon-left) {
