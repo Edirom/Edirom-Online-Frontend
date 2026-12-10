@@ -441,7 +441,7 @@ Ext.define('EdiromOnline.view.window.text.TextFacsimileSplitView', {
         me.activePage = me.imageSet.getAt(imgIndex);
 
         me.imageViewer.showImage(me.activePage.get('path'),
-            me.activePage.get('width'), me.activePage.get('height'));
+            me.activePage.get('width'), me.activePage.get('height'), id);
 
         me.fireEvent('afterImageChanged', me, null);
     },
