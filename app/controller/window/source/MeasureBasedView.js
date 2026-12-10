@@ -91,13 +91,16 @@ Ext.define('EdiromOnline.controller.window.source.MeasureBasedView', {
                     fields: ['id', 'measures', 'name', 'mdivs'],
                     data: Ext.JSON.decode(data)
                 });
-                me.measuresLoaded(measures, view);
+                // Pass the movement this response belongs to along with the
+                // store. Responses can arrive out of order, so the view must be
+                // able to tell a stale response from the current one.
+                me.measuresLoaded(measures, view, mdiv);
             }, this)
         );
     },
 
-    measuresLoaded: function(measures, view) {
-        view.setMeasures(measures);
+    measuresLoaded: function(measures, view, mdiv) {
+        view.setMeasures(measures, mdiv);
     },
     
     partsLoaded: function(parts, view) {

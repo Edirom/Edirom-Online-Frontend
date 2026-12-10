@@ -41,6 +41,10 @@ Ext.define('EdiromOnline.view.window.source.MeasureBasedView', {
 
     pendingMeasureId: null,
     pendingMeasureCount: null,
+    // Movement the pending measure navigation belongs to. getMeasures.xql
+    // responses can arrive out of order, so a pending target may only be
+    // applied by the response for its own movement.
+    pendingMovementId: null,
 
     initComponent: function () {
 
@@ -208,8 +212,20 @@ Ext.define('EdiromOnline.view.window.source.MeasureBasedView', {
 
     },
 
-    setMeasures: function(measures) {
+    // `mdiv` is the movement this measure store was requested for (passed
+    // through by the controller). getMeasures.xql responses may arrive out of
+    // order when the movement changes while a request is in flight, so only the
+    // response for the currently selected movement may update the store.
+    setMeasures: function(measures, mdiv) {
         var me = this;
+
+        // Ignore a late response for a movement that is no longer selected.
+        // Without this guard, e.g. the initial default movement's response can
+        // arrive after a navigation-driven movement switch and overwrite the
+        // requested measure with measure 1 of the wrong movement.
+        if(typeof mdiv !== 'undefined' && mdiv !== null && me.mdivSelector.getValue() != mdiv)
+            return;
+
         me.measures = measures;
         me.measureSpinner.setStore(me.measures);
 
@@ -220,12 +236,19 @@ Ext.define('EdiromOnline.view.window.source.MeasureBasedView', {
         }else if(me.imageSet.getCount() > 0)
         */
 
-        // If there's a pending measure to be set, use that; otherwise use the first measure
+        // Apply a pending navigation only when this is the response for the
+        // movement it targets; otherwise leave the display untouched and wait
+        // for the matching response.
         if (me.pendingMeasureId !== null) {
+            if(me.pendingMovementId !== null && typeof mdiv !== 'undefined' &&
+               mdiv !== null && me.pendingMovementId != mdiv)
+                return;
+
             me.measureSpinner.setMeasure(me.pendingMeasureId, me.pendingMeasureCount);
             me.pendingMeasureId = null;
             me.pendingMeasureCount = null;
-        } else {
+            me.pendingMovementId = null;
+        } else if(me.measures && me.measures.getCount() > 0) {
             me.measureSpinner.setMeasure(me.measures.getAt(0));
         }
     },
@@ -233,9 +256,12 @@ Ext.define('EdiromOnline.view.window.source.MeasureBasedView', {
     showMeasure: function(movementId, measureId, measureCount) {
         var me = this;
 
-        // Store the pending measure info to be applied after measures are loaded
+        // Store the pending measure info to be applied after measures are loaded.
+        // Remember the target movement too, so a response for a different
+        // movement cannot consume it.
         me.pendingMeasureId = measureId;
         me.pendingMeasureCount = measureCount;
+        me.pendingMovementId = movementId;
 
         // Check if we're changing the mdiv/movement
         var mdivChanged = me.mdivSelector.getValue() != movementId;
@@ -254,6 +280,7 @@ Ext.define('EdiromOnline.view.window.source.MeasureBasedView', {
             me.measureSpinner.setMeasure(measureId, measureCount);
             me.pendingMeasureId = null;
             me.pendingMeasureCount = null;
+            me.pendingMovementId = null;
         }
     },
 
