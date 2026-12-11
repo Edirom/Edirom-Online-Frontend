@@ -51,6 +51,13 @@ Ext.define('EdiromOnline.view.window.x3d.X3dScene', {
         var render = function() {
             var cont = me.el.getById(me.id + '_rendCont');
             cont.setHTML('<edirom-3d-viewer src="' + src + '" style="width:100%;height:100%;display:block;"></edirom-3d-viewer>');
+
+            // relay the component's bubbling load event as an ExtJS event, so the
+            // owning view can refresh its toolbar (viewpoints, animation state)
+            if (!me.sceneLoadRelay) {
+                me.sceneLoadRelay = function() { me.fireEvent('sceneloaded', me); };
+                cont.dom.addEventListener('load', me.sceneLoadRelay);
+            }
         };
 
         if (customElements.get('edirom-3d-viewer')) {
@@ -61,6 +68,17 @@ Ext.define('EdiromOnline.view.window.x3d.X3dScene', {
             script.onload = render;
             document.head.appendChild(script);
         }
+    },
+
+    /*
+     * Returns the <edirom-3d-viewer> element, or null before initialization.
+     * @return {Element|null}
+     */
+    getViewer: function() {
+        var me = this;
+        if (!me.el) return null;
+        var cont = me.el.getById(me.id + '_rendCont');
+        return cont ? cont.dom.querySelector('edirom-3d-viewer') : null;
     },
 
     /*
