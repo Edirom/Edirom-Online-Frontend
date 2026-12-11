@@ -192,9 +192,12 @@ Ext.define('EdiromOnline.view.window.source.SourceView', {
             me.annotTaxonomyMenus[taxonomy.id] = menu;
 
             // add entry for taxonomy to annotMenu
+            var taxonomyLabel = taxonomy.label !== taxonomy.id ? taxonomy.label : getLangString(taxonomy.id);
+            if (taxonomy.id === 'ediromCategory') taxonomyLabel = 'Category';
+            else if (taxonomy.id === 'ediromPriority') taxonomyLabel = 'Priority';
+
             me.annotMenu.menu.add({
-                // set button text to taxonomy.label if it doesn’t match taxonomy.id, else get from locale files
-                text: taxonomy.label !== taxonomy.id ? taxonomy.label : getLangString(taxonomy.id),
+                text: taxonomyLabel,
                 menu: menu
             });
         });
