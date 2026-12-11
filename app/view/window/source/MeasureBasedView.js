@@ -22,7 +22,6 @@ Ext.define('EdiromOnline.view.window.source.MeasureBasedView', {
 
     requires: [
         'EdiromOnline.view.window.image.ImageViewer',
-        'EdiromOnline.view.window.image.OpenSeaDragonViewer',
         'Ext.selection.CheckboxModel',
         'Ext.layout.container.Border'
     ],
@@ -42,6 +41,10 @@ Ext.define('EdiromOnline.view.window.source.MeasureBasedView', {
 
     pendingMeasureId: null,
     pendingMeasureCount: null,
+    // Movement the pending measure navigation belongs to. getMeasures.xql
+    // responses can arrive out of order, so a pending target may only be
+    // applied by the response for its own movement.
+    pendingMovementId: null,
 
     initComponent: function () {
 
@@ -57,8 +60,29 @@ Ext.define('EdiromOnline.view.window.source.MeasureBasedView', {
         this.callParent();
     },
 
+    // false while the shown measure is not known to be on the page selected in
+    // the page based view (see SourceView.syncViewsOnSwitch); reset to true as
+    // soon as a measure is displayed.
+    pageNavigated: true,
+
     getUri: function() {
         return this.owner.uri;
+    },
+
+    // Page id of the first visible measure viewer (the first part), or null if
+    // no measure has been displayed yet.
+    getCurrentPageId: function() {
+        var me = this;
+        var pageId = null;
+
+        me.viewers.each(function(viewer) {
+            if(!viewer.isHidden() && viewer.pageId) {
+                pageId = viewer.pageId;
+                return false;
+            }
+        });
+
+        return pageId;
     },
 
     createToolbarEntries: function() {
@@ -188,8 +212,20 @@ Ext.define('EdiromOnline.view.window.source.MeasureBasedView', {
 
     },
 
-    setMeasures: function(measures) {
+    // `mdiv` is the movement this measure store was requested for (passed
+    // through by the controller). getMeasures.xql responses may arrive out of
+    // order when the movement changes while a request is in flight, so only the
+    // response for the currently selected movement may update the store.
+    setMeasures: function(measures, mdiv) {
         var me = this;
+
+        // Ignore a late response for a movement that is no longer selected.
+        // Without this guard, e.g. the initial default movement's response can
+        // arrive after a navigation-driven movement switch and overwrite the
+        // requested measure with measure 1 of the wrong movement.
+        if(typeof mdiv !== 'undefined' && mdiv !== null && me.mdivSelector.getValue() != mdiv)
+            return;
+
         me.measures = measures;
         me.measureSpinner.setStore(me.measures);
 
@@ -200,12 +236,19 @@ Ext.define('EdiromOnline.view.window.source.MeasureBasedView', {
         }else if(me.imageSet.getCount() > 0)
         */
 
-        // If there's a pending measure to be set, use that; otherwise use the first measure
+        // Apply a pending navigation only when this is the response for the
+        // movement it targets; otherwise leave the display untouched and wait
+        // for the matching response.
         if (me.pendingMeasureId !== null) {
+            if(me.pendingMovementId !== null && typeof mdiv !== 'undefined' &&
+               mdiv !== null && me.pendingMovementId != mdiv)
+                return;
+
             me.measureSpinner.setMeasure(me.pendingMeasureId, me.pendingMeasureCount);
             me.pendingMeasureId = null;
             me.pendingMeasureCount = null;
-        } else {
+            me.pendingMovementId = null;
+        } else if(me.measures && me.measures.getCount() > 0) {
             me.measureSpinner.setMeasure(me.measures.getAt(0));
         }
     },
@@ -213,9 +256,12 @@ Ext.define('EdiromOnline.view.window.source.MeasureBasedView', {
     showMeasure: function(movementId, measureId, measureCount) {
         var me = this;
 
-        // Store the pending measure info to be applied after measures are loaded
+        // Store the pending measure info to be applied after measures are loaded.
+        // Remember the target movement too, so a response for a different
+        // movement cannot consume it.
         me.pendingMeasureId = measureId;
         me.pendingMeasureCount = measureCount;
+        me.pendingMovementId = movementId;
 
         // Check if we're changing the mdiv/movement
         var mdivChanged = me.mdivSelector.getValue() != movementId;
@@ -234,6 +280,7 @@ Ext.define('EdiromOnline.view.window.source.MeasureBasedView', {
             me.measureSpinner.setMeasure(measureId, measureCount);
             me.pendingMeasureId = null;
             me.pendingMeasureCount = null;
+            me.pendingMovementId = null;
         }
     },
 
@@ -462,12 +509,12 @@ Ext.define('EdiromOnline.view.window.source.MeasureBasedView', {
         }catch(e) {}
     },
 
-    annotationFilterChanged: function(visibleTaxonomies, allTaxonomyIds) {
+    annotationFilterChanged: function(hiddenFilters, visibleTaxonomies, allTaxonomyIds) {
         var me = this;
 
         // delegate annotationFilterChanged to individual viewers
         me.viewers.each(function(v) {
-            v.annotationFilterChanged(visibleTaxonomies, allTaxonomyIds);
+            v.annotationFilterChanged(hiddenFilters, visibleTaxonomies, allTaxonomyIds);
         });
     }
 });
@@ -516,13 +563,9 @@ Ext.define('EdiromOnline.view.window.source.HorizontalMeasureViewer', {
         me.owner.owner.on('annotationsVisibilityChange', me.onAnnotationsVisibilityChange, me);
         me.owner.owner.on('overlayVisiblityChange', me.onOverlayVisibilityChange, me);
 
-        var image_server = getPreference('image_server');
-        var viewer = null;
-    	if(image_server === 'openseadragon'){
-    		viewer = Ext.create('EdiromOnline.view.window.image.OpenSeaDragonViewer', {flex: 1, width: '100%', partLabel: me.partLabel});
-    	}else {
-    		viewer = Ext.create('EdiromOnline.view.window.image.ImageViewer', {flex: 1, partLabel: me.partLabel});
-    	}
+        // Always use the OSD web component; digilib renders through its
+        // buildTileSource digilib branch (see ImageViewer.js).
+        var viewer = Ext.create('EdiromOnline.view.window.image.ImageViewer', {flex: 1, width: '100%', partLabel: me.partLabel});
 
         viewer.on('imageChanged', me.onViewerImageChange, me);
 
@@ -585,6 +628,9 @@ Ext.define('EdiromOnline.view.window.source.HorizontalMeasureViewer', {
 
         var me = this;
 
+        me.pageId = (data && data.length) ? data[0]['pageId'] : null;
+        me.owner.pageNavigated = true;
+
         Ext.Array.each(me.imageViewers, function(viewer) {
             viewer.hide();
         });
@@ -596,8 +642,6 @@ Ext.define('EdiromOnline.view.window.source.HorizontalMeasureViewer', {
         var actPage = '';
         var actSystem = 0;
         var lastULX = 0;
-
-        var image_server = getPreference('image_server');
 
         Ext.Array.each(data, function(d) {
 
@@ -632,12 +676,9 @@ Ext.define('EdiromOnline.view.window.source.HorizontalMeasureViewer', {
             if(typeof me.imageViewers[viewerCount - 1] == 'undefined') {
 
 
-           	var viewer = null;
-       		if(image_server === 'openseadragon'){
-       			viewer = Ext.create('EdiromOnline.view.window.image.OpenSeaDragonViewer', {height: '100%', flex:1});
-       		} else{
-       			viewer = Ext.create('EdiromOnline.view.window.image.ImageViewer', {flex: 1});
-       		}
+                // Always use the OSD web component; digilib renders through its
+                // buildTileSource digilib branch (see ImageViewer.js).
+                var viewer = Ext.create('EdiromOnline.view.window.image.ImageViewer', {height: '100%', flex:1});
 
                 viewer.on('imageChanged', me.onViewerImageChange, me);
 
@@ -741,7 +782,7 @@ Ext.define('EdiromOnline.view.window.source.HorizontalMeasureViewer', {
         }
     },
 
-    annotationFilterChanged: function(visibleTaxonomies, allTaxonomyIds) {
+    annotationFilterChanged: function(hiddenFilters, visibleTaxonomies, allTaxonomyIds) {
         var me = this;
 
         if(typeof(debug) !== 'undefined' && debug !== null && debug) {
@@ -753,6 +794,15 @@ Ext.define('EdiromOnline.view.window.source.HorizontalMeasureViewer', {
         // MeasureBasedView renders each measure in its own viewer instance, so we must
         // apply the filter across all of them (contrast: PageBasedView has a single imageViewer).
         Ext.Array.each(me.imageViewers, function(viewer) {
+
+            // Component path: push the generic hidden-token set to the web
+            // component, which owns annotation rendering. Fall back to the legacy
+            // ExtJS taxonomy-based class toggling for the non-OSD ImageViewer.
+            if(typeof viewer.setAnnotationFilter === 'function') {
+                viewer.setAnnotationFilter(hiddenFilters);
+                return;
+            }
+
             var annotations = viewer.getShapes('annotations');
             var annotationDivIds = [];
 

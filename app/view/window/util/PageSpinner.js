@@ -36,6 +36,19 @@ Ext.define('EdiromOnline.view.window.util.PageSpinner', {
         me.owner.setPage(me.combo, me.combo.store);
     },
 
+    // Updates only the displayed page number without triggering navigation.
+    // Used to keep the spinner in sync when the page is changed elsewhere
+    // (e.g. by the image viewer's own page-changed event).
+    syncPage: function(id) {
+        var me = this;
+        // An imageChanged event without a page id carries no page information.
+        // Clearing the combo selection in that case would make next/prev lose
+        // the current index and jump back to the first page.
+        if(id == null) return;
+        if(me.combo)
+            me.combo.setValue(id);
+    },
+
     setStore: function(store) {
         var me = this;
         me.removeAll();
