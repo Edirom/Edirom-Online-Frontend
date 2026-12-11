@@ -389,13 +389,11 @@ Ext.define('EdiromOnline.view.window.image.ImageViewer', {
     },
 
     // Pushes measures to the component as zone entries carrying `type:'measure'`.
-    // Each measure is both a navigation target (page + pixel rectangle) and,
-    // when the 'measure' type is visible, a rendered number-label overlay
-    // (containerClass 'measure' + innerClass 'measureInner'/'measureInnerEmpty',
-    // matching the existing facsimile CSS). Entries are MERGED into the measure
-    // zone map (keyed 'measure:<key>') so pushing a single navigation measure
-    // does not drop the page's label set and vice-versa.
-    // Record fields: { key, pageId, ulx, uly, lrx, lry, name }. `pageId` is
+    // Each shape adds a rendered number-label overlay, while a stable
+    // 'measure:<key>' zone remains available for navigation. `shapeKey` keeps
+    // fragments of one measure separate (containerClass 'measure' + innerClass
+    // 'measureInner'/'measureInnerEmpty', matching the existing facsimile CSS).
+    // Record fields: { key, shapeKey, pageId, ulx, uly, lrx, lry, name }. `pageId` is
     // resolved to a 1-based page number so the component only renders a
     // measure's overlay on its own page; when it can't be resolved (e.g.
     // single-image viewers like the measure-based view's HorizontalMeasureViewer,
@@ -407,23 +405,39 @@ Ext.define('EdiromOnline.view.window.image.ImageViewer', {
 
         me._measureZones = me._measureZones || {};
         (measures || []).forEach(function(m) {
-            var key = 'measure:' + m.key;
-            var existing = me._measureZones[key];
-            // A navigation-only push (gotoMeasure) carries no name; don't let it
-            // clobber a label already pushed by the page's measure-display load.
+            var navigationKey = 'measure:' + m.key;
+            var existingNavigationZone = me._measureZones[navigationKey];
+            var page = me.pageNumberById(m.pageId);
+            var pageVal = (typeof page === 'number' && !isNaN(page)) ? page : null;
+
+            // Keep a stable zone for measure navigation, separate from the
+            // per-shape overlays so split measures can retain every fragment.
+            if (m.navigation || !existingNavigationZone) {
+                me._measureZones[navigationKey] = {
+                    type: 'measure-navigation',
+                    page: pageVal,
+                    ulx: m.ulx, uly: m.uly, lrx: m.lrx, lry: m.lry
+                };
+            }
+
+            // A navigation-only push updates the navigation target without
+            // replacing or adding a measure-number overlay.
+            if (m.navigationOnly) return;
+
+            var shapeKey = 'measure-shape:' +
+                String(m.shapeKey != null ? m.shapeKey : m.key);
+            var existing = me._measureZones[shapeKey];
             var hasName = (m.name != null && String(m.name) !== '');
             var name = hasName ? String(m.name)
                 : (existing && existing.label != null ? existing.label : '');
-            var page = me.pageNumberById(m.pageId);
-            var pageVal = (typeof page === 'number' && !isNaN(page)) ? page : null;
-            me._measureZones[key] = {
+            me._measureZones[shapeKey] = {
                 type: 'measure',
                 page: pageVal,
                 ulx: m.ulx, uly: m.uly, lrx: m.lrx, lry: m.lry,
                 containerClass: 'measure',
                 innerClass: (name === '' ? 'measureInnerEmpty' : 'measureInner'),
                 label: name,
-                group: 'measure:' + m.key
+                group: shapeKey
             };
         });
         me.pushZonesData();

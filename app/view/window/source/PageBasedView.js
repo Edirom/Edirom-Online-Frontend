@@ -399,6 +399,8 @@ Ext.define('EdiromOnline.view.window.source.PageBasedView', {
         if (!me.imageViewer || typeof me.imageViewer.gotoMeasure !== 'function') return;
         me.imageViewer.setMeasuresData([{
             key: String(measureKey),
+            navigation: true,
+            navigationOnly: true,
             pageId: m.pageId,
             ulx: m.ulx, uly: m.uly, lrx: m.lrx, lry: m.lry
         }]);
@@ -462,6 +464,7 @@ Ext.define('EdiromOnline.view.window.source.PageBasedView', {
             measures.each(function(m) {
                 list.push({
                     key: m.get('id'),
+                    shapeKey: m.get('zoneId'),
                     pageId: pageId,
                     ulx: m.get('ulx'),
                     uly: m.get('uly'),

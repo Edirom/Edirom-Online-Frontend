@@ -193,6 +193,7 @@ Ext.define('EdiromOnline.controller.window.source.MeasureBasedView', {
                 measures.each(function(m) {
                     list.push({
                         key: m.get('id'),
+                        shapeKey: m.get('zoneId'),
                         pageId: pageId,
                         ulx: m.get('ulx'),
                         uly: m.get('uly'),
