@@ -63,3 +63,19 @@ test('split measure shapes retain individual overlays and a navigation zone', ()
         zones['measure-shape:zone-lower'].group
     );
 });
+
+test('annotation filter groups separate classes by their taxonomy', () => {
+    const groups = imageViewerConfig.getAnnotationFilterGroups.call({
+        _annotationTaxonomyIds: {
+            ediromCategory: ['articulation', 'dynamics'],
+            editorial: ['editorial_note'],
+            ediromPriority: ['high', 'low']
+        }
+    }, 'articulation editorial_note', 'high');
+
+    assert.deepEqual(groups, {
+        ediromCategory: ['articulation'],
+        editorial: ['editorial_note'],
+        ediromPriority: ['high']
+    });
+});

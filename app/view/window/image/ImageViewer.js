@@ -318,6 +318,7 @@ Ext.define('EdiromOnline.view.window.image.ImageViewer', {
         // + removeShapes), so it is unaffected.
         me._measureZones = {};
         me._annotationZones = {};
+        me._annotationFilterData = {};
         me._mdivZones = {};
         me.pushZonesData();
 
@@ -727,6 +728,7 @@ Ext.define('EdiromOnline.view.window.image.ImageViewer', {
         // them means dropping their zone sub-map and re-pushing zones-data.
         if (groupName === 'annotations') {
             me._annotationZones = {};
+            me._annotationFilterData = {};
             me.pushZonesData();
             return;
         }
@@ -792,6 +794,7 @@ Ext.define('EdiromOnline.view.window.image.ImageViewer', {
         var pageVal = (typeof page === 'number' && !isNaN(page)) ? page : null;
 
         me._annotationZones = {};
+        me._annotationFilterData = {};
 
         // one entry per annotation: its uri (to preload the tooltip) and the
         // zone keys built for its regions (so the tooltip can be written to all).
@@ -808,8 +811,6 @@ Ext.define('EdiromOnline.view.window.image.ImageViewer', {
                 var fn = annotation.get('fn');
                 var plist = Ext.Array.toArray(annotation.get('plist'));
                 var symbol = getAnnotationSymbol(categories);
-                var categoryTokens = String(categories || '').split(/\s+/).filter(Boolean);
-                var priorityTokens = String(priority || '').split(/\s+/).filter(Boolean);
 
                 var zoneKeys = [];
                 Ext.Array.each(plist, function(shape) {
@@ -841,11 +842,9 @@ Ext.define('EdiromOnline.view.window.image.ImageViewer', {
                         dataId: annoId,
                         // Keep categories and priorities separate so the component
                         // can apply OR within a taxonomy and AND across taxonomies.
-                        filterGroups: {
-                            ediromCategory: categoryTokens,
-                            ediromPriority: priorityTokens
-                        }
+                        filterGroups: me.getAnnotationFilterGroups(categories, priority)
                     };
+                    me._annotationFilterData[key] = { categories: categories, priority: priority };
                     zoneKeys.push(key);
                 });
 
@@ -932,16 +931,64 @@ Ext.define('EdiromOnline.view.window.image.ImageViewer', {
         me.webComponent.setAttribute('visible-types', JSON.stringify(Object.keys(me._visibleTypeSet)));
     },
 
+    getAnnotationFilterGroups: function(categories, priority) {
+        var me = this;
+        var tokenize = function(value) {
+            var values = Array.isArray(value) ? value : [value];
+            var tokens = [];
+            values.forEach(function(entry) {
+                String(entry || '').split(/\s+/).forEach(function(token) {
+                    if (token && tokens.indexOf(token) === -1) tokens.push(token);
+                });
+            });
+            return tokens;
+        };
+        var categoryTokens = tokenize(categories);
+        var priorityTokens = tokenize(priority);
+        var annotationTokens = categoryTokens.concat(priorityTokens);
+        var taxonomyIds = me._annotationTaxonomyIds || {};
+        var taxonomyNames = Object.keys(taxonomyIds);
+
+        if (taxonomyNames.length > 0) {
+            var groups = {};
+            taxonomyNames.forEach(function(taxonomyId) {
+                var ids = taxonomyIds[taxonomyId] || [];
+                groups[taxonomyId] = annotationTokens.filter(function(token) {
+                    return ids.some(function(id) { return String(id) === token; });
+                });
+            });
+            return groups;
+        }
+
+        return {
+            ediromCategory: categoryTokens,
+            ediromPriority: priorityTokens
+        };
+    },
+
     // Pushes the active annotation filter to the component (push model) as a
-    // single generic `hidden-filters` set. `hiddenFilters` is the union of the
-    // taxonomy tokens the user has UNCHECKED (unchecked categories + unchecked
-    // priorities); the component hides any annotation carrying one of them. An
-    // absent taxonomy simply contributes nothing, so "no filter" is the empty
-    // set and "hide all" is every token — no special sentinels needed.
-    setAnnotationFilter: function(hiddenFilters) {
+    // generic `hidden-filters` set plus each taxonomy's complete class-id list.
+    // This lets the component hide annotations only when all their classes in
+    // a taxonomy are unchecked, while still combining different taxonomies.
+    setAnnotationFilter: function(hiddenFilters, allTaxonomyIds) {
         var me = this;
         if (!me.webComponent) return;
+        var nextTaxonomyIds = allTaxonomyIds || {};
+        var taxonomyIdsChanged = JSON.stringify(me._annotationTaxonomyIds || {}) !==
+            JSON.stringify(nextTaxonomyIds);
+        me._annotationTaxonomyIds = nextTaxonomyIds;
+
         me.webComponent.setAttribute('hidden-filters', JSON.stringify(Ext.Array.toArray(hiddenFilters)));
+
+        if (taxonomyIdsChanged && me._annotationZones) {
+            Ext.Object.each(me._annotationFilterData || {}, function(zoneKey, filterData) {
+                if (me._annotationZones[zoneKey]) {
+                    me._annotationZones[zoneKey].filterGroups =
+                        me.getAnnotationFilterGroups(filterData.categories, filterData.priority);
+                }
+            });
+            me.pushZonesData();
+        }
     },
 
     // Runs a zone's host click action (set up server-side as the zone's `fn`,

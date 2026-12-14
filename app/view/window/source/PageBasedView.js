@@ -120,11 +120,12 @@ Ext.define('EdiromOnline.view.window.source.PageBasedView', {
         var me = this;
 
         // Component path: the web component owns annotation rendering, so push
-        // the generic hidden-token set to it and let it show/hide badges itself.
+        // the hidden tokens and taxonomy membership so it can preserve the
+        // legacy OR-within / AND-across-taxonomies matching behavior.
         // Falls back to the legacy ExtJS taxonomy-based class toggling (driven by
         // visibleTaxonomies/allTaxonomyIds) for the non-OSD ImageViewer.
         if(typeof me.imageViewer.setAnnotationFilter === 'function') {
-            me.imageViewer.setAnnotationFilter(hiddenFilters);
+            me.imageViewer.setAnnotationFilter(hiddenFilters, allTaxonomyIds);
             return;
         }
 

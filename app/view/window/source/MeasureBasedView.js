@@ -796,10 +796,11 @@ Ext.define('EdiromOnline.view.window.source.HorizontalMeasureViewer', {
         Ext.Array.each(me.imageViewers, function(viewer) {
 
             // Component path: push the generic hidden-token set to the web
-            // component, which owns annotation rendering. Fall back to the legacy
-            // ExtJS taxonomy-based class toggling for the non-OSD ImageViewer.
+            // component with the taxonomy membership needed to preserve the
+            // legacy filter behavior. Fall back to the legacy ExtJS taxonomy-
+            // based class toggling for the non-OSD ImageViewer.
             if(typeof viewer.setAnnotationFilter === 'function') {
-                viewer.setAnnotationFilter(hiddenFilters);
+                viewer.setAnnotationFilter(hiddenFilters, allTaxonomyIds);
                 return;
             }
 
