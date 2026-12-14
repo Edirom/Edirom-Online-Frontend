@@ -803,11 +803,13 @@ Ext.define('EdiromOnline.view.window.image.ImageViewer', {
                 var annoId = annotation.get('id');
                 var title = annotation.get('title');
                 var uri = annotation.get('uri');
-                var categories = annotation.get('categories');
+                var categories = annotation.get('taxonomyClasses') || annotation.get('categories');
                 var priority = annotation.get('priority');
                 var fn = annotation.get('fn');
                 var plist = Ext.Array.toArray(annotation.get('plist'));
                 var symbol = getAnnotationSymbol(categories);
+                var categoryTokens = String(categories || '').split(/\s+/).filter(Boolean);
+                var priorityTokens = String(priority || '').split(/\s+/).filter(Boolean);
 
                 var zoneKeys = [];
                 Ext.Array.each(plist, function(shape) {
@@ -837,11 +839,12 @@ Ext.define('EdiromOnline.view.window.image.ImageViewer', {
                         tooltip: '',
                         fn: fn,
                         dataId: annoId,
-                        // Generic filter tokens for the component's hidden-filters
-                        // mechanism: the annotation's category + priority ids. The
-                        // component treats these as opaque; the CSS classes for the
-                        // icon are carried separately in innerClass.
-                        filters: ((categories || '') + ' ' + (priority || '')).replace(/\s+/g, ' ').trim()
+                        // Keep categories and priorities separate so the component
+                        // can apply OR within a taxonomy and AND across taxonomies.
+                        filterGroups: {
+                            ediromCategory: categoryTokens,
+                            ediromPriority: priorityTokens
+                        }
                     };
                     zoneKeys.push(key);
                 });

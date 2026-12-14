@@ -342,8 +342,6 @@ Ext.define('EdiromOnline.view.window.text.TextFacsimileSplitView', {
 
             // add entry for taxonomy to annotMenu
             var taxonomyLabel = taxonomy.label !== taxonomy.id ? taxonomy.label : getLangString(taxonomy.id);
-            if (taxonomy.id === 'ediromCategory') taxonomyLabel = 'Category';
-            else if (taxonomy.id === 'ediromPriority') taxonomyLabel = 'Priority';
 
             me.annotMenu.menu.add({
                 text: taxonomyLabel,
