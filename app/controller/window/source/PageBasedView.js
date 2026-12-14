@@ -79,7 +79,11 @@ Ext.define('EdiromOnline.controller.window.source.PageBasedView', {
                 Ext.bind(function(response){
                     var data = response.responseText;
  					
- 					if (data.trim() == '') return;
+					if (data.trim() == '') {
+                        if(pageId == viewer.getActivePage().get('id'))
+                            viewer.imageViewer.removeSVGOverlay(overlayId);
+                        return;
+                    }
  					
  					var overlay = Ext.create('Ext.data.Store', {
                          fields: ['id', 'svg'],

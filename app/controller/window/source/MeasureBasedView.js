@@ -276,7 +276,11 @@ Ext.define('EdiromOnline.controller.window.source.MeasureBasedView', {
                    Ext.bind(function(response){
                      var data = response.responseText;
  					
- 					if (data.trim() == '') return;
+					if (data.trim() == '') {
+                        if(pageId == viewer.imgId)
+                            viewer.removeSVGOverlay(overlayId);
+                        return;
+                    }
  					
  					var overlay = Ext.create('Ext.data.Store', {
                          fields: ['id', 'svg'],

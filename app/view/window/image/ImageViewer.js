@@ -692,11 +692,19 @@ Ext.define('EdiromOnline.view.window.image.ImageViewer', {
         me._layersData = me._layersData || {};
         me._visibleLayers = me._visibleLayers || [];
 
+        var hasSVG = false;
         overlay.each(function(overlay){
-            if (overlay.get('svg') !== null) {
-                me._layersData[overlayId] = overlay.get('svg');
+            var svg = overlay.get('svg');
+            if (svg) {
+                me._layersData[overlayId] = svg;
+                hasSVG = true;
             }
         });
+
+        if (!hasSVG) {
+            me.removeSVGOverlay(overlayId);
+            return;
+        }
 
         if (Ext.Array.indexOf(me._visibleLayers, overlayId) === -1) {
             me._visibleLayers.push(overlayId);
@@ -710,8 +718,11 @@ Ext.define('EdiromOnline.view.window.image.ImageViewer', {
         var me = this;
         if (!me.webComponent) return;
 
+        me._layersData = me._layersData || {};
+        delete me._layersData[overlayId];
         me._visibleLayers = me._visibleLayers || [];
         Ext.Array.remove(me._visibleLayers, overlayId);
+        me.webComponent.setAttribute('layers-data', Ext.JSON.encode(me._layersData));
         me.webComponent.setAttribute('visible-layers', Ext.JSON.encode(me._visibleLayers));
     },
 

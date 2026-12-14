@@ -610,6 +610,9 @@ Ext.define('EdiromOnline.view.window.source.HorizontalMeasureViewer', {
 
     onViewerImageChange: function(viewer, path, pageId) {
         var me = this;
+        Object.keys(me.owner.owner.overlaysVisible || {}).forEach(function(overlayId) {
+            viewer.removeSVGOverlay(overlayId);
+        });
         me.fireEvent('measuresVisibilityChange', viewer, me.owner.owner.measuresVisible, viewer.imgId, me.owner.owner.uri, me.owner.owner);
         me.fireEvent('annotationsVisibilityChange', viewer, me.owner.owner.annotationsVisible, viewer.imgId, me.owner.owner.uri, me.owner.owner);
         me.fireEvent('overlayVisiblityChange', viewer, me.owner.owner.overlaysVisible, viewer.imgId, me.owner.owner.uri, me.owner.owner);

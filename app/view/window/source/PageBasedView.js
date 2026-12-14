@@ -109,6 +109,9 @@ Ext.define('EdiromOnline.view.window.source.PageBasedView', {
         if(id != null && id !== currentId && me.imageSet) {
             var idx = me.imageSet.findExact('id', id);
             if(idx >= 0) {
+                Object.keys(me.owner.overlaysVisible || {}).forEach(function(overlayId) {
+                    me.imageViewer.removeSVGOverlay(overlayId);
+                });
                 me.activePage = me.imageSet.getAt(idx);
                 me.loadPageOverlays();
             }
