@@ -171,7 +171,7 @@ Ext.define('EdiromOnline.view.window.text.TextView', {
             var annos = Ext.query('#' + me.id + '_textCont div.annotation');
             Ext.Array.each(annos, function(anno) {
                 Ext.get(anno).show();
-                anno.style.display = 'inline-block';
+                anno.style.setProperty('display', 'inline-block', 'important');
             });
 
             me.annotationFilterChanged();
@@ -278,6 +278,7 @@ Ext.define('EdiromOnline.view.window.text.TextView', {
             var a = Ext.get(anno);
             a.setVisibilityMode(Ext.Element.DISPLAY);
             a.hide();
+            anno.style.setProperty('display', 'none', 'important');
         });
     },
 
@@ -398,8 +399,7 @@ Ext.define('EdiromOnline.view.window.text.TextView', {
             var annotationElement = Ext.get(annotation);
             annotationElement.setVisibilityMode(Ext.Element.DISPLAY);
             annotationElement.setVisible(visible);
-            if(visible)
-                annotationElement.dom.style.display = 'inline-block';
+            annotationElement.dom.style.setProperty('display', visible ? 'inline-block' : 'none', 'important');
         }, me);
 
         if (annotations.each)
