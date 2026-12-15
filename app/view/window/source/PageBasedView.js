@@ -109,6 +109,9 @@ Ext.define('EdiromOnline.view.window.source.PageBasedView', {
         if(id != null && id !== currentId && me.imageSet) {
             var idx = me.imageSet.findExact('id', id);
             if(idx >= 0) {
+                Object.keys(me.owner.overlaysVisible || {}).forEach(function(overlayId) {
+                    me.imageViewer.removeSVGOverlay(overlayId);
+                });
                 me.activePage = me.imageSet.getAt(idx);
                 me.loadPageOverlays();
             }
@@ -120,11 +123,12 @@ Ext.define('EdiromOnline.view.window.source.PageBasedView', {
         var me = this;
 
         // Component path: the web component owns annotation rendering, so push
-        // the generic hidden-token set to it and let it show/hide badges itself.
+        // the hidden tokens and taxonomy membership so it can preserve the
+        // legacy OR-within / AND-across-taxonomies matching behavior.
         // Falls back to the legacy ExtJS taxonomy-based class toggling (driven by
         // visibleTaxonomies/allTaxonomyIds) for the non-OSD ImageViewer.
         if(typeof me.imageViewer.setAnnotationFilter === 'function') {
-            me.imageViewer.setAnnotationFilter(hiddenFilters);
+            me.imageViewer.setAnnotationFilter(hiddenFilters, allTaxonomyIds);
             return;
         }
 
@@ -399,6 +403,8 @@ Ext.define('EdiromOnline.view.window.source.PageBasedView', {
         if (!me.imageViewer || typeof me.imageViewer.gotoMeasure !== 'function') return;
         me.imageViewer.setMeasuresData([{
             key: String(measureKey),
+            navigation: true,
+            navigationOnly: true,
             pageId: m.pageId,
             ulx: m.ulx, uly: m.uly, lrx: m.lrx, lry: m.lry
         }]);
@@ -462,6 +468,7 @@ Ext.define('EdiromOnline.view.window.source.PageBasedView', {
             measures.each(function(m) {
                 list.push({
                     key: m.get('id'),
+                    shapeKey: m.get('zoneId'),
                     pageId: pageId,
                     ulx: m.get('ulx'),
                     uly: m.get('uly'),

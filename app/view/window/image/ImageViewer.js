@@ -119,6 +119,7 @@ Ext.define('EdiromOnline.view.window.image.ImageViewer', {
                   'layers-data="{}" ' +
                   'visible-layers="[]" ' +
                   'overlay-stylesheets="[]" ' +
+                  'overlay-scope="" ' +
                   'view-mode="">' +
                   '</edirom-image-viewer>' +
                   '</div>' + openseadragonEvents;
@@ -146,6 +147,14 @@ Ext.define('EdiromOnline.view.window.image.ImageViewer', {
             overlayStylesheets.push(additionalCssPath.split('/db/')[1]);
         }
         me.webComponent.setAttribute('overlay-stylesheets', Ext.JSON.encode(overlayStylesheets));
+
+        // The edition CSS cloned into the shadow root is usually scoped to the
+        // light-DOM window wrapper (`.ediromWindow`). That ancestor does not
+        // exist inside the shadow tree, so tell the component to reproduce the
+        // scope inside it; otherwise selectors such as
+        // `.ediromWindow .annotation .annotIcon` never match and editions lose
+        // their annotation/measure customisations.
+        me.webComponent.setAttribute('overlay-scope', 'ediromWindow');
 
         // Forward the web component's zoom events as ExtJS 'zoomChanged' events.
         me.webComponent.addEventListener('zoom', function(event) {
@@ -205,10 +214,21 @@ Ext.define('EdiromOnline.view.window.image.ImageViewer', {
         // Zone overlays (annotations, measure labels, …) are rendered by the
         // component from the pushed zones-data attribute, including the tooltip
         // (the host preloads each zone's server-rendered tooltip HTML into its
-        // zones-data entry). The only host-specific interaction left here is the
-        // click action, run from the component's zone-click event.
+        // zones-data entry). Host-specific interaction is run from the
+        // component's zone events.
         me.webComponent.addEventListener('zone-click', function(event) {
             me.onZoneClick(event.detail);
+        });
+
+        // Hovering an annotation icon highlights that annotation's icons in
+        // every zone it touches, and the zone containers holding them. Key the
+        // highlight by the annotation id on each icon: a zone container is
+        // shared by all annotations on that zone and can only carry one id.
+        me.webComponent.addEventListener('zone-mouseenter', function(event) {
+            me.highlightAnnotation(event.detail);
+        });
+        me.webComponent.addEventListener('zone-mouseleave', function(event) {
+            me.deHighlightAnnotation(event.detail);
         });
 
         // The component owns the annotation filter; when it changes (including
@@ -298,6 +318,7 @@ Ext.define('EdiromOnline.view.window.image.ImageViewer', {
         // + removeShapes), so it is unaffected.
         me._measureZones = {};
         me._annotationZones = {};
+        me._annotationFilterData = {};
         me._mdivZones = {};
         me.pushZonesData();
 
@@ -369,13 +390,11 @@ Ext.define('EdiromOnline.view.window.image.ImageViewer', {
     },
 
     // Pushes measures to the component as zone entries carrying `type:'measure'`.
-    // Each measure is both a navigation target (page + pixel rectangle) and,
-    // when the 'measure' type is visible, a rendered number-label overlay
-    // (containerClass 'measure' + innerClass 'measureInner'/'measureInnerEmpty',
-    // matching the existing facsimile CSS). Entries are MERGED into the measure
-    // zone map (keyed 'measure:<key>') so pushing a single navigation measure
-    // does not drop the page's label set and vice-versa.
-    // Record fields: { key, pageId, ulx, uly, lrx, lry, name }. `pageId` is
+    // Each shape adds a rendered number-label overlay, while a stable
+    // 'measure:<key>' zone remains available for navigation. `shapeKey` keeps
+    // fragments of one measure separate (containerClass 'measure' + innerClass
+    // 'measureInner'/'measureInnerEmpty', matching the existing facsimile CSS).
+    // Record fields: { key, shapeKey, pageId, ulx, uly, lrx, lry, name }. `pageId` is
     // resolved to a 1-based page number so the component only renders a
     // measure's overlay on its own page; when it can't be resolved (e.g.
     // single-image viewers like the measure-based view's HorizontalMeasureViewer,
@@ -387,23 +406,39 @@ Ext.define('EdiromOnline.view.window.image.ImageViewer', {
 
         me._measureZones = me._measureZones || {};
         (measures || []).forEach(function(m) {
-            var key = 'measure:' + m.key;
-            var existing = me._measureZones[key];
-            // A navigation-only push (gotoMeasure) carries no name; don't let it
-            // clobber a label already pushed by the page's measure-display load.
+            var navigationKey = 'measure:' + m.key;
+            var existingNavigationZone = me._measureZones[navigationKey];
+            var page = me.pageNumberById(m.pageId);
+            var pageVal = (typeof page === 'number' && !isNaN(page)) ? page : null;
+
+            // Keep a stable zone for measure navigation, separate from the
+            // per-shape overlays so split measures can retain every fragment.
+            if (m.navigation || !existingNavigationZone) {
+                me._measureZones[navigationKey] = {
+                    type: 'measure-navigation',
+                    page: pageVal,
+                    ulx: m.ulx, uly: m.uly, lrx: m.lrx, lry: m.lry
+                };
+            }
+
+            // A navigation-only push updates the navigation target without
+            // replacing or adding a measure-number overlay.
+            if (m.navigationOnly) return;
+
+            var shapeKey = 'measure-shape:' +
+                String(m.shapeKey != null ? m.shapeKey : m.key);
+            var existing = me._measureZones[shapeKey];
             var hasName = (m.name != null && String(m.name) !== '');
             var name = hasName ? String(m.name)
                 : (existing && existing.label != null ? existing.label : '');
-            var page = me.pageNumberById(m.pageId);
-            var pageVal = (typeof page === 'number' && !isNaN(page)) ? page : null;
-            me._measureZones[key] = {
+            me._measureZones[shapeKey] = {
                 type: 'measure',
                 page: pageVal,
                 ulx: m.ulx, uly: m.uly, lrx: m.lrx, lry: m.lry,
                 containerClass: 'measure',
                 innerClass: (name === '' ? 'measureInnerEmpty' : 'measureInner'),
                 label: name,
-                group: 'measure:' + m.key
+                group: shapeKey
             };
         });
         me.pushZonesData();
@@ -533,6 +568,22 @@ Ext.define('EdiromOnline.view.window.image.ImageViewer', {
         var me = this;
         if(!me.webComponent || !me.rect) return;
 
+        // The web component can finish loading its tiles while the ExtJS wrapper
+        // is still hidden or not rendered yet (e.g. a measure-based viewer that
+        // has just been created). In that state `me.el` is undefined, so calling
+        // getWidth()/getHeight() below would throw "Cannot read properties of
+        // undefined (reading 'getWidth')". Defer the fit until afterrender.
+        if(!me.rendered || !me.el) {
+            if(!me._fitAfterRender) {
+                me._fitAfterRender = true;
+                me.on('afterrender', function() {
+                    me._fitAfterRender = false;
+                    me.fitStoredRect();
+                }, me, {single: true});
+            }
+            return;
+        }
+
         // Ensure OSD's viewport matches the current container size (its autoResize
         // does not fire in this embedding) before fitting the stored rectangle.
         me.syncViewerSize();
@@ -641,11 +692,19 @@ Ext.define('EdiromOnline.view.window.image.ImageViewer', {
         me._layersData = me._layersData || {};
         me._visibleLayers = me._visibleLayers || [];
 
+        var hasSVG = false;
         overlay.each(function(overlay){
-            if (overlay.get('svg') !== null) {
-                me._layersData[overlayId] = overlay.get('svg');
+            var svg = overlay.get('svg');
+            if (svg) {
+                me._layersData[overlayId] = svg;
+                hasSVG = true;
             }
         });
+
+        if (!hasSVG) {
+            me.removeSVGOverlay(overlayId);
+            return;
+        }
 
         if (Ext.Array.indexOf(me._visibleLayers, overlayId) === -1) {
             me._visibleLayers.push(overlayId);
@@ -659,8 +718,11 @@ Ext.define('EdiromOnline.view.window.image.ImageViewer', {
         var me = this;
         if (!me.webComponent) return;
 
+        me._layersData = me._layersData || {};
+        delete me._layersData[overlayId];
         me._visibleLayers = me._visibleLayers || [];
         Ext.Array.remove(me._visibleLayers, overlayId);
+        me.webComponent.setAttribute('layers-data', Ext.JSON.encode(me._layersData));
         me.webComponent.setAttribute('visible-layers', Ext.JSON.encode(me._visibleLayers));
     },
 
@@ -677,6 +739,7 @@ Ext.define('EdiromOnline.view.window.image.ImageViewer', {
         // them means dropping their zone sub-map and re-pushing zones-data.
         if (groupName === 'annotations') {
             me._annotationZones = {};
+            me._annotationFilterData = {};
             me.pushZonesData();
             return;
         }
@@ -742,6 +805,7 @@ Ext.define('EdiromOnline.view.window.image.ImageViewer', {
         var pageVal = (typeof page === 'number' && !isNaN(page)) ? page : null;
 
         me._annotationZones = {};
+        me._annotationFilterData = {};
 
         // one entry per annotation: its uri (to preload the tooltip) and the
         // zone keys built for its regions (so the tooltip can be written to all).
@@ -753,7 +817,7 @@ Ext.define('EdiromOnline.view.window.image.ImageViewer', {
                 var annoId = annotation.get('id');
                 var title = annotation.get('title');
                 var uri = annotation.get('uri');
-                var categories = annotation.get('categories');
+                var categories = annotation.get('taxonomyClasses') || annotation.get('categories');
                 var priority = annotation.get('priority');
                 var fn = annotation.get('fn');
                 var plist = Ext.Array.toArray(annotation.get('plist'));
@@ -787,12 +851,11 @@ Ext.define('EdiromOnline.view.window.image.ImageViewer', {
                         tooltip: '',
                         fn: fn,
                         dataId: annoId,
-                        // Generic filter tokens for the component's hidden-filters
-                        // mechanism: the annotation's category + priority ids. The
-                        // component treats these as opaque; the CSS classes for the
-                        // icon are carried separately in innerClass.
-                        filters: ((categories || '') + ' ' + (priority || '')).replace(/\s+/g, ' ').trim()
+                        // Keep categories and priorities separate so the component
+                        // can apply OR within a taxonomy and AND across taxonomies.
+                        filterGroups: me.getAnnotationFilterGroups(categories, priority)
                     };
+                    me._annotationFilterData[key] = { categories: categories, priority: priority };
                     zoneKeys.push(key);
                 });
 
@@ -879,22 +942,114 @@ Ext.define('EdiromOnline.view.window.image.ImageViewer', {
         me.webComponent.setAttribute('visible-types', JSON.stringify(Object.keys(me._visibleTypeSet)));
     },
 
+    getAnnotationFilterGroups: function(categories, priority) {
+        var me = this;
+        var tokenize = function(value) {
+            var values = Array.isArray(value) ? value : [value];
+            var tokens = [];
+            values.forEach(function(entry) {
+                String(entry || '').split(/\s+/).forEach(function(token) {
+                    if (token && tokens.indexOf(token) === -1) tokens.push(token);
+                });
+            });
+            return tokens;
+        };
+        var categoryTokens = tokenize(categories);
+        var priorityTokens = tokenize(priority);
+        var annotationTokens = categoryTokens.concat(priorityTokens);
+        var taxonomyIds = me._annotationTaxonomyIds || {};
+        var taxonomyNames = Object.keys(taxonomyIds);
+
+        if (taxonomyNames.length > 0) {
+            var groups = {};
+            taxonomyNames.forEach(function(taxonomyId) {
+                var ids = taxonomyIds[taxonomyId] || [];
+                groups[taxonomyId] = annotationTokens.filter(function(token) {
+                    return ids.some(function(id) { return String(id) === token; });
+                });
+            });
+            return groups;
+        }
+
+        return {
+            ediromCategory: categoryTokens,
+            ediromPriority: priorityTokens
+        };
+    },
+
     // Pushes the active annotation filter to the component (push model) as a
-    // single generic `hidden-filters` set. `hiddenFilters` is the union of the
-    // taxonomy tokens the user has UNCHECKED (unchecked categories + unchecked
-    // priorities); the component hides any annotation carrying one of them. An
-    // absent taxonomy simply contributes nothing, so "no filter" is the empty
-    // set and "hide all" is every token — no special sentinels needed.
-    setAnnotationFilter: function(hiddenFilters) {
+    // generic `hidden-filters` set plus each taxonomy's complete class-id list.
+    // This lets the component hide annotations only when all their classes in
+    // a taxonomy are unchecked, while still combining different taxonomies.
+    setAnnotationFilter: function(hiddenFilters, allTaxonomyIds) {
         var me = this;
         if (!me.webComponent) return;
+        var nextTaxonomyIds = allTaxonomyIds || {};
+        var taxonomyIdsChanged = JSON.stringify(me._annotationTaxonomyIds || {}) !==
+            JSON.stringify(nextTaxonomyIds);
+        me._annotationTaxonomyIds = nextTaxonomyIds;
+
         me.webComponent.setAttribute('hidden-filters', JSON.stringify(Ext.Array.toArray(hiddenFilters)));
+
+        if (taxonomyIdsChanged && me._annotationZones) {
+            Ext.Object.each(me._annotationFilterData || {}, function(zoneKey, filterData) {
+                if (me._annotationZones[zoneKey]) {
+                    me._annotationZones[zoneKey].filterGroups =
+                        me.getAnnotationFilterGroups(filterData.categories, filterData.priority);
+                }
+            });
+            me.pushZonesData();
+        }
     },
 
     // Runs a zone's host click action (set up server-side as the zone's `fn`,
     // e.g. an annotation link), fired from the component's zone-click event.
     onZoneClick: function(detail) {
         if (detail && detail.fn) eval(detail.fn);
+    },
+
+    // Hovering an annotation badge highlights every badge of that annotation
+    // (the annotation may span several zones) and the zone containers holding
+    // them. Overlays live in the web component's shadow root, so a light-DOM
+    // Ext.select() cannot see them. Badge identity comes from the badge's own
+    // data-edirom-annot-id, not the container's: a container can be shared by
+    // several annotations and only carries the id of the first one.
+    highlightAnnotation: function(detail) {
+        this.setAnnotationHighlight(detail, true);
+    },
+
+    deHighlightAnnotation: function(detail) {
+        this.setAnnotationHighlight(detail, false);
+    },
+
+    setAnnotationHighlight: function(detail, highlighted) {
+        var me = this;
+        if (!detail || detail.type !== 'annotation' || detail.id == null) return;
+        if (!me.webComponent || !me.webComponent.shadowRoot) return;
+
+        var annotationId = String(detail.id);
+        var elements = me.webComponent.shadowRoot.querySelectorAll('[data-edirom-annot-id]');
+
+        for (var i = 0; i < elements.length; i++) {
+            var badge = elements[i];
+            if (badge.getAttribute('data-edirom-annot-id') !== annotationId) continue;
+            if (!badge.classList.contains('annotIcon')) continue;
+
+            badge.classList.toggle('combinedHighlight', highlighted);
+
+            // The box-shadow highlight belongs to the overlay container
+            // (`.annotation`), as it did before overlays moved into the shadow
+            // DOM. Walk up to it from the badge.
+            var container = badge.parentNode;
+            while (container && container !== me.webComponent.shadowRoot) {
+                if (container.classList && container.classList.contains('annotation')) break;
+                container = container.parentNode;
+            }
+            if (container && container !== me.webComponent.shadowRoot) {
+                container.classList.toggle('highlighted', highlighted);
+                container.classList.toggle('combinedHighlight', highlighted);
+            }
+        }
     },
 
     getShapes: function(groupName) {

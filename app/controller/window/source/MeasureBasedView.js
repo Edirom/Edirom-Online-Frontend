@@ -91,13 +91,16 @@ Ext.define('EdiromOnline.controller.window.source.MeasureBasedView', {
                     fields: ['id', 'measures', 'name', 'mdivs'],
                     data: Ext.JSON.decode(data)
                 });
-                me.measuresLoaded(measures, view);
+                // Pass the movement this response belongs to along with the
+                // store. Responses can arrive out of order, so the view must be
+                // able to tell a stale response from the current one.
+                me.measuresLoaded(measures, view, mdiv);
             }, this)
         );
     },
 
-    measuresLoaded: function(measures, view) {
-        view.setMeasures(measures);
+    measuresLoaded: function(measures, view, mdiv) {
+        view.setMeasures(measures, mdiv);
     },
     
     partsLoaded: function(parts, view) {
@@ -190,6 +193,7 @@ Ext.define('EdiromOnline.controller.window.source.MeasureBasedView', {
                 measures.each(function(m) {
                     list.push({
                         key: m.get('id'),
+                        shapeKey: m.get('zoneId'),
                         pageId: pageId,
                         ulx: m.get('ulx'),
                         uly: m.get('uly'),
@@ -272,7 +276,11 @@ Ext.define('EdiromOnline.controller.window.source.MeasureBasedView', {
                    Ext.bind(function(response){
                      var data = response.responseText;
  					
- 					if (data.trim() == '') return;
+					if (data.trim() == '') {
+                        if(pageId == viewer.imgId)
+                            viewer.removeSVGOverlay(overlayId);
+                        return;
+                    }
  					
  					var overlay = Ext.create('Ext.data.Store', {
                          fields: ['id', 'svg'],

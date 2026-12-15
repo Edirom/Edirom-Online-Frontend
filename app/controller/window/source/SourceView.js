@@ -311,14 +311,14 @@ Ext.define('EdiromOnline.controller.window.source.SourceView', {
 				measure: measure,
 				movementId: movementId
             },
-            function(response){
-                var data = JSON.parse(response.responseText);
-				// Drive the image component via its semantic 'measure'
-				// attribute (push model): getMeasurePage.xql returns the
-				// measure's page id and pixel rectangle.
-				if (data && data.length)
-					view.gotoMeasureInImage(measure, data[0]);
-            }
+            Ext.bind(function(response){
+                var data = response.responseText;
+				// Use the measure-based view here: it shows all parts and all
+				// zones/fragments of the measure (a measure may be split across
+				// systems). A page-based jump can only show one rectangle in
+				// one image.
+				this.gotoMeasure(Ext.JSON.decode(data)[0], view);
+            }, me)
         );
 	},
 

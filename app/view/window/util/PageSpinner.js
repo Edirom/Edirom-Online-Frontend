@@ -41,6 +41,10 @@ Ext.define('EdiromOnline.view.window.util.PageSpinner', {
     // (e.g. by the image viewer's own page-changed event).
     syncPage: function(id) {
         var me = this;
+        // An imageChanged event without a page id carries no page information.
+        // Clearing the combo selection in that case would make next/prev lose
+        // the current index and jump back to the first page.
+        if(id == null) return;
         if(me.combo)
             me.combo.setValue(id);
     },

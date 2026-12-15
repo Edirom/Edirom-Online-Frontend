@@ -341,9 +341,10 @@ Ext.define('EdiromOnline.view.window.text.TextFacsimileSplitView', {
             me.annotTaxonomyMenus[taxonomy.id] = menu;
 
             // add entry for taxonomy to annotMenu
+            var taxonomyLabel = taxonomy.label !== taxonomy.id ? taxonomy.label : getLangString(taxonomy.id);
+
             me.annotMenu.menu.add({
-                // set button text to taxonomy.label if it doesn’t match taxonomy.id, else get from locale files
-                text: taxonomy.label !== taxonomy.id ? taxonomy.label : getLangString(taxonomy.id),
+                text: taxonomyLabel,
                 menu: menu
             });
         });
@@ -441,7 +442,7 @@ Ext.define('EdiromOnline.view.window.text.TextFacsimileSplitView', {
         me.activePage = me.imageSet.getAt(imgIndex);
 
         me.imageViewer.showImage(me.activePage.get('path'),
-            me.activePage.get('width'), me.activePage.get('height'));
+            me.activePage.get('width'), me.activePage.get('height'), id);
 
         me.fireEvent('afterImageChanged', me, null);
     },
