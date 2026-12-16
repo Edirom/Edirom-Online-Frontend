@@ -1,0 +1,934 @@
+/* Styles of TEI texts rendered as HTML (`.textViewContent`).
+
+   Shared by Edirom-Frontend (text, About and Help windows) and Edirom Mobile (text view, About page).
+   Hand-written, not compiled: it is loaded as is, before the ExtJS theme (bootstrap.css), so the
+   edition-specific `freidi_*` text styles that stay in the theme (packages/eoTheme/sass/etc/
+   freidi-textView.scss) still come after these rules.
+
+   The font family and text colour are not set here: Edirom-Frontend inherits them from the theme,
+   Edirom Mobile sets them in its own stylesheet. */
+
+/* ==========================================================================
+   Base text styles (formerly packages/eoTheme/sass/etc/textView.scss)
+   ========================================================================== */
+
+.textViewContent {
+    margin-top: 1em;
+    margin-bottom: 1em;
+    margin-right: 3em;
+    margin-left: 3em;
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+}
+
+.textViewContent h1 {
+    font-weight: bold;
+    font-size: 1.3em!important;
+    line-height: 2em;
+    margin-top: 0;
+}
+
+.textViewContent h2 {
+    font-weight: bold;
+    font-size: 1.6em;
+    line-height: 1.6em;
+    margin-top: .4em;
+}
+
+.textViewContent h3 {
+    font-weight: bold;
+    font-size: 1.2em;
+    font-style: italic;
+    line-height: 1.6em;
+}
+
+.textViewContent h5,
+.textViewContent h6 {
+    font-size: 1em;
+}
+
+.textViewContent p,
+.textViewContent div.p {
+    margin-top: .3em;
+}
+
+/* Generic style */
+.textViewContent .hide {
+    display: none;
+}
+
+.textViewContent div.center,
+.textViewContent p.center {
+    text-align: center;
+}
+
+.textViewContent div.right,
+.textViewContent p.right {
+    text-align: right;
+}
+
+.textViewContent div.left,
+.textViewContent p.left {
+    text-align: left;
+}
+
+.textViewContent div.indent1 {
+    margin-left: 1em;
+}
+
+.textViewContent div.indent2 {
+    margin-left: 2em;
+}
+
+.textViewContent div.indent3 {
+    margin-left: 3em;
+}
+
+.textViewContent div.indent4 {
+    margin-left: 4em;
+}
+
+.textViewContent div.indent5 {
+    margin-left: 5em;
+}
+
+.textViewContent div.indent6 {
+    margin-left: 6em;
+}
+
+.textViewContent div.signed {
+    text-align: left;
+}
+
+.textViewContent span.foreign {
+    font-style: italic;
+}
+
+.textViewContent span.unclear {
+    font-weight: bold;
+}
+
+.textViewContent .plain {
+    text-decoration: none;
+}
+
+.textViewContent p.box {
+    border: 1px solid #000;
+}
+
+.textViewContent .small {
+    font-size: .8em;
+}
+
+.textViewContent dt {
+    font-weight: bold;
+}
+
+.textViewContent span.hi {
+    font-weight: bold;
+}
+
+.textViewContent li.headless {
+    display: none;
+}
+
+/* Definition lists rendered as tables: stable two-column layout (#237) */
+.textViewContent dl {
+    display: grid;
+    grid-template-columns: minmax(80px,max-content) auto;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+}
+
+.textViewContent dd {
+    margin-left: 0;
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+}
+
+/* Text rendition (@rend) */
+.textViewContent span.smallcaps {
+    font-variant: small-caps;
+}
+
+.textViewContent span.bold {
+    font-weight: bold;
+}
+
+.textViewContent span.italic {
+    font-style: italic;
+}
+
+.textViewContent span.capsall {
+    text-transform: uppercase;
+}
+
+.textViewContent span.strikethrough {
+    text-decoration: line-through;
+}
+
+.textViewContent span.strikedoublethrough {
+    text-decoration: line-through;
+}
+
+.textViewContent span.underline {
+    text-decoration: underline;
+}
+
+.textViewContent span.underwavyline {
+    text-decoration-line: underline;
+    text-decoration-style: wavy;
+}
+
+.textViewContent span.underdoubleline {
+    text-decoration: underline;
+}
+
+.textViewContent span.superscript {
+    vertical-align: top;
+    font-size: .7em;
+}
+
+.textViewContent span.subscript {
+    vertical-align: bottom;
+    font-size: .7em;
+}
+
+/* Generic elements */
+.textViewContent a:hover {
+    text-decoration: underline;
+}
+
+.textViewContent img.display {
+    margin-top: .8em;
+    margin-bottom: .8em;
+    display: block;
+}
+
+.textViewContent .caption {
+    font-style: italic;
+    display: block;
+}
+
+.textViewContent .floatimage {
+    float: left;
+    margin-right: .4em;
+    vertical-align: top;
+}
+
+/* Letters etc. */
+.textViewContent div.letter {
+    margin: .5em 2em;
+    border-top: 1px solid #0f0;
+    border-bottom: 1px solid #0f0;
+}
+
+.textViewContent div.titlePage {
+    border-top: 1px solid #000;
+    border-bottom: 1px solid #000;
+    padding: .5em 0;
+    font-size: 1.1em;
+    text-align: center;
+}
+
+.textViewContent .docImprint {
+    display: block;
+    font-style: italic;
+}
+
+.textViewContent .docDate {
+    font-style: italic;
+}
+
+.textViewContent .docTitle {
+    display: block;
+    font-weight: bold;
+    margin: .5em 0 1.5em;
+}
+
+.textViewContent .docAuthor {
+    font-style: italic;
+}
+
+.textViewContent .byline {
+    display: block;
+}
+
+.textViewContent div.dateline {
+    text-align: right;
+}
+
+/* Tables */
+.textViewContent td.label,
+.textViewContent tr.label td {
+    font-weight: bold;
+    background-color: #aaa;
+}
+
+/* Line groups and lines */
+.textViewContent div.lg {
+    margin-bottom: .6em;
+}
+
+.textViewContent div.l {
+    text-align: left;
+    margin-left: 1em;
+}
+
+/* Quotes */
+.textViewContent div.blockquote {
+    margin: .8em;
+}
+
+/* Speeches */
+.textViewContent div.sp {
+    margin-top: .3em;
+}
+
+.textViewContent div.p-in-sp {
+    margin-left: 0;
+}
+
+.textViewContent div.spProse {
+    text-indent: -1em;
+    margin-left: 1em;
+}
+
+/* No brackets around notes */
+.textViewContent span.note::before {
+    content: none;
+}
+
+.textViewContent span.note::after {
+    content: none;
+}
+
+/* Figures: keep them and their images inside the text column (#237) */
+.textViewContent .figure,
+.textViewContent .stdheader {
+    border: 0;
+}
+
+.textViewContent figure.figure,
+.textViewContent div.figure {
+    max-width: 100%;
+    margin: auto;
+}
+
+.textViewContent figure.figure img,
+.textViewContent div.figure img {
+    max-width: 100%;
+    height: auto;
+}
+
+/* ==========================================================================
+   Text layout (formerly the generic part of
+   packages/eoTheme/sass/etc/freidi-textView.scss; applies to all editions)
+   ========================================================================== */
+
+.textViewContent {
+    font-size: 16px;
+    display: block;
+    line-height: 1.4em;
+}
+
+.textViewContent h1 {
+    font-size: 2em;
+    margin-top: 1em;
+    margin-bottom: 0;
+}
+
+.textViewContent h2 {
+    text-align: left;
+    width: 17.143em;
+    font-weight: normal;
+    font-style: normal;
+    font-size: 1.4em;
+    margin-left: 3em/1.4;
+    margin-bottom: 1.2em;
+}
+
+.textViewContent h3 {
+    width: 20em;
+    font-weight: normal;
+    font-style: normal;
+    font-size: 1.2em;
+    margin-top: 3em;
+    margin-bottom: 1em;
+}
+
+.textViewContent div.act {
+    margin-left: 2em;
+}
+
+.textViewContent span.noteLabel {
+    display: none;
+}
+
+.textViewContent .sup,
+.textViewContent sup {
+    font-size: .7em;
+    line-height: 1;
+    vertical-align: super;
+}
+
+.textViewContent .sub,
+.textViewContent sub {
+    font-size: .7em;
+    line-height: 1;
+    vertical-align: sub;
+}
+
+.textViewContent .stage {
+    font-style: normal;
+    font-size: .9em;
+    line-height: 1.4em;
+    color: #555;
+    margin-left: 4em;
+    margin-bottom: .5em;
+    display: block;
+}
+
+.textViewContent .stage.right {
+    margin-left: 17em;
+    text-align: left;
+}
+
+.textViewContent .stage.center {
+    width: 25em;
+    margin-left: 0;
+}
+
+.textViewContent .stage.inline {
+    display: inline;
+    margin-left: 0;
+    margin-bottom: 0;
+}
+
+.textViewContent span.caption {
+    font-size: 1em;
+    text-align: center;
+    width: 24em;
+    display: block;
+    margin-top: 1em;
+    margin-bottom: 1em;
+}
+
+.textViewContent div.speaker {
+    font-size: 1em;
+    font-weight: normal;
+    text-align: center;
+    width: 24em;
+    margin-top: 1.3em;
+    margin-bottom: -0.3em;
+}
+
+.textViewContent div.speaker .underline+.underline {
+    margin-left: .2em;
+}
+
+.textViewContent div.speaker+br+.stage {
+    margin-top: -1.5em;
+}
+
+.textViewContent div.p-in-sp,
+.textViewContent div.l {
+    margin-left: 2em;
+    line-height: 1.4em;
+}
+
+.textViewContent .sp {
+    margin-top: 1em;
+    margin-bottom: 1em;
+    line-height: 1.4em;
+}
+
+.textViewContent span.role {
+    font-size: 1.2em;
+    font-style: normal;
+    text-align: left;
+    margin-left: 4em;
+    margin-bottom: .3em;
+}
+
+.textViewContent span.setting {
+    margin-top: 1em;
+    margin-bottom: 1em;
+}
+
+.textViewContent span.place {
+    font-size: .7em;
+    position: relative;
+    top: -0.3em;
+}
+
+.textViewContent div.lg {
+    margin-top: 0;
+}
+
+.textViewContent span.right {
+    margin-left: 13em;
+}
+
+.textViewContent div.right {
+    width: 24em;
+}
+
+.textViewContent p.center {
+    width: 24em;
+}
+
+.textViewContent span.center {
+    margin-left: 0;
+    display: block;
+    width: 24em;
+    text-align: center;
+}
+
+.textViewContent div.inline {
+    display: inline;
+    margin-left: 0;
+    font-size: 1em;
+}
+
+/* Footnotes as generated by the TEI Stylesheets */
+.textViewContent div.notes {
+    display: table;
+}
+
+.textViewContent div.notes div.note {
+    display: table-row;
+    font-size: smaller;
+}
+
+.textViewContent div.notes div.note span.noteLabel {
+    display: table-cell;
+    font-style: italic;
+    text-align: right;
+}
+
+.textViewContent div.notes div.note div.noteBody {
+    display: table-cell;
+    padding-bottom: 1em;
+    padding-left: 1em;
+}
+
+.textViewContent i.inline-comment {
+    position: relative;
+    top: -2px;
+    margin: 0 3px 0 2px;
+    cursor: pointer;
+    color: #999;
+}
+
+.textViewContent i.inline-comment:hover {
+    color: #c33;
+}
+
+.textViewContent span.hi {
+    letter-spacing: .1em;
+}
+
+.textViewContent span.latintype {
+    font-style: italic;
+}
+
+.textViewContent span.strikethrough {
+    background-image: linear-gradient(to bottom, transparent,transparent 50%,#333 51%,transparent 52%);
+}
+
+.textViewContent span.hyphen {
+    margin-left: -0.3em;
+}
+
+/* Page breaks */
+.textViewContent .pagebreak {
+    font-size: 12px;
+    background-color: transparent;
+    color: #585858;
+    font-style: normal;
+    font-weight: normal;
+    border: 0;
+    display: block;
+    margin-bottom: -1.3em;
+    position: absolute;
+    left: .8em;
+}
+
+.textViewContent br+.pagebreak.inner+br.pb,
+.textViewContent div+.pagebreak.inner+br.pb {
+    display: none;
+}
+
+/* Top-level divisions */
+.textViewContent .teidiv0>.listhead {
+    margin-left: 4em;
+}
+
+.textViewContent .teidiv0>ul {
+    margin-left: 4em;
+    margin-top: -0.5em;
+}
+
+.textViewContent .teidiv0>div.table {
+    margin-left: 4em;
+}
+
+.textViewContent .teidiv0>div.table table {
+    border-collapse: collapse;
+}
+
+.textViewContent .teidiv0>div.table table tr.label td {
+    background-image: linear-gradient(to bottom, #e5e5e5,#ccc);
+}
+
+.textViewContent .teidiv0>div.table table tr.label td:first-child {
+    border-radius: 5px 0 0 5px;
+}
+
+.textViewContent .teidiv0>div.table table tr.label td:last-child {
+    border-radius: 0 5px 5px 0;
+}
+
+.textViewContent .teidiv0>div.table table td {
+    padding: 2px 15px 0 5px;
+}
+
+.textViewContent .teidiv0>h2 {
+    margin-bottom: 1em!important;
+    margin-left: 2.85em;
+}
+
+/* ==========================================================================
+   Documentation and overview texts (formerly the generic part of
+   packages/eoTheme/sass/etc/freidi-textView.scss)
+   ========================================================================== */
+
+.textViewContent .div0[id$="dataDoc_r1"] {
+    padding: 4em 2em 2em 2em;
+}
+
+.textViewContent .div0[id$="dataDoc_r1"] h3 {
+    text-align: left;
+}
+
+.textViewContent .teidiv0.ediromDoc {
+    line-height: 1.4em;
+    padding-right: 2em;
+}
+
+.textViewContent .teidiv0.ediromDoc>h2 {
+    margin-bottom: .5em!important;
+    margin-top: 1em;
+}
+
+.textViewContent .teidiv0.ediromDoc .teidiv1>p,
+.textViewContent .teidiv0.ediromDoc .teidiv1>.teidiv2 {
+    margin-left: 4em;
+}
+
+.textViewContent .teidiv0.ediromDoc .teidiv1>p h4,
+.textViewContent .teidiv0.ediromDoc .teidiv1>.teidiv2 h4 {
+    margin-bottom: .5em;
+}
+
+.textViewContent .teidiv0.ediromDoc .teidiv1>p table,
+.textViewContent .teidiv0.ediromDoc .teidiv1>.teidiv2 table {
+    border-collapse: collapse;
+}
+
+.textViewContent .teidiv0.ediromDoc .teidiv1>p table tr:first-child td,
+.textViewContent .teidiv0.ediromDoc .teidiv1>.teidiv2 table tr:first-child td {
+    background-image: linear-gradient(to bottom, #e5e5e5,#ccc);
+    font-weight: normal;
+}
+
+.textViewContent .teidiv0.ediromDoc .teidiv1>p table td,
+.textViewContent .teidiv0.ediromDoc .teidiv1>.teidiv2 table td {
+    padding: 2px 15px 0 5px;
+}
+
+.textViewContent .teidiv0.ediromDoc .teidiv1 h3 {
+    line-height: 1.1em;
+    margin-bottom: .5em;
+    margin-top: 1.5em;
+    padding-left: 3.3em;
+    text-align: left;
+    width: 100%;
+}
+
+.textViewContent .musikgenese .teidiv0,
+.textViewContent .textgenese .teidiv0,
+.textViewContent .startwindow .teidiv0,
+.textViewContent .referenceoverview .teidiv0,
+.textViewContent .audiooverview .teidiv0,
+.textViewContent .workoverview .teidiv0 {
+    line-height: 1.3em;
+    padding: 20px;
+}
+
+.textViewContent .musikgenese .teidiv0 p,
+.textViewContent .textgenese .teidiv0 p,
+.textViewContent .startwindow .teidiv0 p,
+.textViewContent .referenceoverview .teidiv0 p,
+.textViewContent .audiooverview .teidiv0 p,
+.textViewContent .workoverview .teidiv0 p {
+    margin-bottom: 2em;
+}
+
+.textViewContent .musikgenese .teidiv0>p,
+.textViewContent .textgenese .teidiv0>p,
+.textViewContent .startwindow .teidiv0>p,
+.textViewContent .referenceoverview .teidiv0>p,
+.textViewContent .audiooverview .teidiv0>p,
+.textViewContent .workoverview .teidiv0>p {
+    margin: 0 0 2em 0;
+}
+
+.textViewContent .musikgenese .teidiv0>h2,
+.textViewContent .textgenese .teidiv0>h2,
+.textViewContent .startwindow .teidiv0>h2,
+.textViewContent .referenceoverview .teidiv0>h2,
+.textViewContent .audiooverview .teidiv0>h2,
+.textViewContent .workoverview .teidiv0>h2 {
+    margin: 0;
+    width: unset;
+}
+
+.textViewContent .musikgenese .teidiv0 .link_ref,
+.textViewContent .textgenese .teidiv0 .link_ref,
+.textViewContent .startwindow .teidiv0 .link_ref,
+.textViewContent .referenceoverview .teidiv0 .link_ref,
+.textViewContent .audiooverview .teidiv0 .link_ref,
+.textViewContent .workoverview .teidiv0 .link_ref {
+    color: #999;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.textViewContent .musikgenese .teidiv0 .link_ref:visited,
+.textViewContent .musikgenese .teidiv0 .link_ref:active,
+.textViewContent .musikgenese .teidiv0 .link_ref:hover,
+.textViewContent .textgenese .teidiv0 .link_ref:visited,
+.textViewContent .textgenese .teidiv0 .link_ref:active,
+.textViewContent .textgenese .teidiv0 .link_ref:hover,
+.textViewContent .startwindow .teidiv0 .link_ref:visited,
+.textViewContent .startwindow .teidiv0 .link_ref:active,
+.textViewContent .startwindow .teidiv0 .link_ref:hover,
+.textViewContent .referenceoverview .teidiv0 .link_ref:visited,
+.textViewContent .referenceoverview .teidiv0 .link_ref:active,
+.textViewContent .referenceoverview .teidiv0 .link_ref:hover,
+.textViewContent .audiooverview .teidiv0 .link_ref:visited,
+.textViewContent .audiooverview .teidiv0 .link_ref:active,
+.textViewContent .audiooverview .teidiv0 .link_ref:hover,
+.textViewContent .workoverview .teidiv0 .link_ref:visited,
+.textViewContent .workoverview .teidiv0 .link_ref:active,
+.textViewContent .workoverview .teidiv0 .link_ref:hover {
+    color: #666;
+}
+
+.textViewContent .musikgenese .teidiv0 h3,
+.textViewContent .textgenese .teidiv0 h3,
+.textViewContent .startwindow .teidiv0 h3,
+.textViewContent .referenceoverview .teidiv0 h3,
+.textViewContent .audiooverview .teidiv0 h3,
+.textViewContent .workoverview .teidiv0 h3 {
+    width: unset;
+    text-align: left;
+}
+
+.textViewContent .musikgenese .teidiv0 .citquote,
+.textViewContent .textgenese .teidiv0 .citquote,
+.textViewContent .startwindow .teidiv0 .citquote,
+.textViewContent .referenceoverview .teidiv0 .citquote,
+.textViewContent .audiooverview .teidiv0 .citquote,
+.textViewContent .workoverview .teidiv0 .citquote {
+    margin: 10px auto;
+    width: 70%;
+    position: relative;
+}
+
+.textViewContent .musikgenese .teidiv0 .citquote>p,
+.textViewContent .textgenese .teidiv0 .citquote>p,
+.textViewContent .startwindow .teidiv0 .citquote>p,
+.textViewContent .referenceoverview .teidiv0 .citquote>p,
+.textViewContent .audiooverview .teidiv0 .citquote>p,
+.textViewContent .workoverview .teidiv0 .citquote>p {
+    margin-bottom: 0;
+}
+
+.textViewContent .musikgenese .teidiv0 .citquote:before,
+.textViewContent .textgenese .teidiv0 .citquote:before,
+.textViewContent .startwindow .teidiv0 .citquote:before,
+.textViewContent .referenceoverview .teidiv0 .citquote:before,
+.textViewContent .audiooverview .teidiv0 .citquote:before,
+.textViewContent .workoverview .teidiv0 .citquote:before {
+    color: #ccc;
+    content: '\"';
+    font-size: 50px;
+    font-weight: bold;
+    left: -22px;
+    position: absolute;
+    top: 13px;
+}
+
+.textViewContent .musikgenese .teidiv0 .citquote+.link_ref,
+.textViewContent .textgenese .teidiv0 .citquote+.link_ref,
+.textViewContent .startwindow .teidiv0 .citquote+.link_ref,
+.textViewContent .referenceoverview .teidiv0 .citquote+.link_ref,
+.textViewContent .audiooverview .teidiv0 .citquote+.link_ref,
+.textViewContent .workoverview .teidiv0 .citquote+.link_ref {
+    display: block;
+    font-size: 80%;
+    text-decoration: none;
+    text-align: right;
+    margin-right: 20px;
+}
+
+.textViewContent .musikgenese .teidiv0 .inline .citquote,
+.textViewContent .textgenese .teidiv0 .inline .citquote,
+.textViewContent .startwindow .teidiv0 .inline .citquote,
+.textViewContent .referenceoverview .teidiv0 .inline .citquote,
+.textViewContent .audiooverview .teidiv0 .inline .citquote,
+.textViewContent .workoverview .teidiv0 .inline .citquote {
+    display: inline;
+    margin-left: 10px!important;
+}
+
+.textViewContent .musikgenese .teidiv0 .inline .citquote:before,
+.textViewContent .textgenese .teidiv0 .inline .citquote:before,
+.textViewContent .startwindow .teidiv0 .inline .citquote:before,
+.textViewContent .referenceoverview .teidiv0 .inline .citquote:before,
+.textViewContent .audiooverview .teidiv0 .inline .citquote:before,
+.textViewContent .workoverview .teidiv0 .inline .citquote:before {
+    display: inline-block;
+    left: -10px;
+    position: relative;
+    top: 20px;
+    width: 10px;
+}
+
+.textViewContent .musikgenese .teidiv0 .inline .citquote+.link_ref,
+.textViewContent .textgenese .teidiv0 .inline .citquote+.link_ref,
+.textViewContent .startwindow .teidiv0 .inline .citquote+.link_ref,
+.textViewContent .referenceoverview .teidiv0 .inline .citquote+.link_ref,
+.textViewContent .audiooverview .teidiv0 .inline .citquote+.link_ref,
+.textViewContent .workoverview .teidiv0 .inline .citquote+.link_ref {
+    display: inline;
+    margin: 0;
+}
+
+.textViewContent .musikgenese .teidiv0 span.quote.inline,
+.textViewContent .textgenese .teidiv0 span.quote.inline,
+.textViewContent .startwindow .teidiv0 span.quote.inline,
+.textViewContent .referenceoverview .teidiv0 span.quote.inline,
+.textViewContent .audiooverview .teidiv0 span.quote.inline,
+.textViewContent .workoverview .teidiv0 span.quote.inline {
+    color: #666;
+}
+
+.textViewContent .musikgenese .teidiv0 span.quote.inline:before,
+.textViewContent .textgenese .teidiv0 span.quote.inline:before,
+.textViewContent .startwindow .teidiv0 span.quote.inline:before,
+.textViewContent .referenceoverview .teidiv0 span.quote.inline:before,
+.textViewContent .audiooverview .teidiv0 span.quote.inline:before,
+.textViewContent .workoverview .teidiv0 span.quote.inline:before {
+    color: #999;
+    content: "\"";
+    font-size: 1.3em;
+    position: relative;
+    top: .1em;
+}
+
+.textViewContent .musikgenese .teidiv0 span.quote.inline:after,
+.textViewContent .textgenese .teidiv0 span.quote.inline:after,
+.textViewContent .startwindow .teidiv0 span.quote.inline:after,
+.textViewContent .referenceoverview .teidiv0 span.quote.inline:after,
+.textViewContent .audiooverview .teidiv0 span.quote.inline:after,
+.textViewContent .workoverview .teidiv0 span.quote.inline:after {
+    color: #999;
+    content: "\"";
+    font-size: 1.3em;
+    position: relative;
+    top: .1em;
+}
+
+.textViewContent .musikgenese .teidiv0 table .citquote,
+.textViewContent .textgenese .teidiv0 table .citquote,
+.textViewContent .startwindow .teidiv0 table .citquote,
+.textViewContent .referenceoverview .teidiv0 table .citquote,
+.textViewContent .audiooverview .teidiv0 table .citquote,
+.textViewContent .workoverview .teidiv0 table .citquote {
+    margin-top: 0;
+    width: 80%;
+}
+
+.textViewContent .musikgenese .teidiv0 table .citquote:before,
+.textViewContent .textgenese .teidiv0 table .citquote:before,
+.textViewContent .startwindow .teidiv0 table .citquote:before,
+.textViewContent .referenceoverview .teidiv0 table .citquote:before,
+.textViewContent .audiooverview .teidiv0 table .citquote:before,
+.textViewContent .workoverview .teidiv0 table .citquote:before {
+    top: -7px;
+}
+
+.textViewContent .musikgenese .teidiv0 table p,
+.textViewContent .textgenese .teidiv0 table p,
+.textViewContent .startwindow .teidiv0 table p,
+.textViewContent .referenceoverview .teidiv0 table p,
+.textViewContent .audiooverview .teidiv0 table p,
+.textViewContent .workoverview .teidiv0 table p {
+    margin-top: 0;
+}
+
+.textViewContent .musikgenese .teidiv0 li:not(p),
+.textViewContent .textgenese .teidiv0 li:not(p),
+.textViewContent .startwindow .teidiv0 li:not(p),
+.textViewContent .referenceoverview .teidiv0 li:not(p),
+.textViewContent .audiooverview .teidiv0 li:not(p),
+.textViewContent .workoverview .teidiv0 li:not(p) {
+    margin-bottom: 25px;
+}
+
+.textViewContent .musikgenese td:first-child+td p:first-child,
+.textViewContent .startwindow td:first-child+td p:first-child,
+.textViewContent .referenceoverview td:first-child+td p:first-child,
+.textViewContent .audiooverview td:first-child+td p:first-child,
+.textViewContent .workoverview td:first-child+td p:first-child {
+    display: none;
+}
+
+.textViewContent .startwindow .figure img {
+    float: right;
+    margin-top: -20px;
+    width: 200px;
+}
+
+/* ==========================================================================
+   Music symbols and text rendition defined page-wide by the theme
+   (packages/eoTheme/sass/etc/global.scss), repeated here for the text
+   ========================================================================== */
+
+.textViewContent span.smufl {
+    font-family: 'Bravura';
+    font-size: 1.5em;
+    display: inline-block;
+    vertical-align: 4px;
+    padding-left: 2px;
+    line-height: 14px;
+}
+
+.textViewContent span.musicalSymbol {
+    font-family: Bravura;
+}
+
+.textViewContent span.dblunderline {
+    border-bottom: 3px double;
+}
+
+.textViewContent span.smcaps {
+    font-variant: small-caps;
+}
