@@ -38,9 +38,11 @@ authors:
   - given-names: Tobias
     family-names: Bachmann
     orcid: https://orcid.org/0009-0003-9952-7899
+  - given-names: Ingo
+    family-names: Carow
 identifiers:
   - type: doi
-    value: 10.5281/zenodo.23059179
+    value: 10.5281/zenodo.25324917
     description: Edirom Online Frontend
 repository-code: https://github.com/Edirom/Edirom-Online-Frontend
 commit: 5fbcf90fe4383095220fd7761a7be9812577cb8c
@@ -50,5 +52,5 @@ abstract: >-
   analysis of critical musical editions in a digital format,
   particularly in the fields of musicology and philology.
 license: GPL-3.0
-version: v1.5.0
-date-released: 2026-09-30
+version: v1.6.0
+date-released: 2026-12-17
