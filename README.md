@@ -63,7 +63,7 @@ Available properties for override:
 - `backend.port` (default: `8080`)
 - `backend.path` (default: `/exist/apps/Edirom-Online-Backend/`)
 - `ws.url` (default: empty — WebSocket features disabled, see [Enabling the Connected Workspace](#enabling-the-connected-workspace-websocket-server-url))
-- `project.version` (default: `1.5.0`)
+- `project.version` (default: `1.6.0`)
 - `project.app` (default: `Edirom-Online-Frontend`)
 - `project.title` (default: `Edirom-Online Frontend`)
 - `repo.target` (default: `Edirom-Online-Frontend`)
@@ -140,10 +140,10 @@ The URL can be configured in two ways:
   - Login with "admin:[empty]"
 - build and deploy **xar of Edirom-Online Backend**
   - also see [building locally] above
-  - at `http://localhost:8080/exist/apps/dashboard/admin#` (signed-in) go to "Package Manager" then "Upload" and select the xar file which (supposed above build-method was used) was built at `/PATH_TO_LOCAL_EDIROM_REPO/build-xar/Edirom-Online-Backend-1.5.0-[TIMESTAMP].xar`
+  - at `http://localhost:8080/exist/apps/dashboard/admin#` (signed-in) go to "Package Manager" then "Upload" and select the xar file which (supposed above build-method was used) was built at `/PATH_TO_LOCAL_EDIROM_REPO/build-xar/Edirom-Online-Backend-1.6.0-[TIMESTAMP].xar`
 - build and deploy **xar of Edirom-Online Frontend**
   - for building the frontend module please see https://github.com/Edirom/Edirom-Online-Frontend
-  - at `http://localhost:8080/exist/apps/dashboard/admin#` (signed-in) go to "Package Manager" then "Upload" and select the xar file which (supposed above build-method was used) was built at `/PATH_TO_LOCAL_EDIROM_REPO/build-xar/Edirom-Online-Frontend-1.5.0-[TIMESTAMP].xar`
+  - at `http://localhost:8080/exist/apps/dashboard/admin#` (signed-in) go to "Package Manager" then "Upload" and select the xar file which (supposed above build-method was used) was built at `/PATH_TO_LOCAL_EDIROM_REPO/build-xar/Edirom-Online-Frontend-1.6.0-[TIMESTAMP].xar`
 - build **xar of sample data** for deploying at exist-db
   - also see [building sample data]
   - at `http://localhost:8080/exist/apps/dashboard/admin#` (signed-in) go to "Package Manager" then "Upload" and select the xar file which (supposed above build-method was used) was built at `/PATH_TO_LOCAL_EDIROM_EDITION_EXAMPLE_REPO/build/EditionExample-0.1.1.xar`
