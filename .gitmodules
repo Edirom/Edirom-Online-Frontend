@@ -29,9 +29,6 @@
 [submodule "resources/js/edirom-controls"]
 	path = resources/js/edirom-controls
 	url = https://github.com/Edirom/edirom-controls.git
-[submodule "resources/js/edirom-text-viewer"]
-	path = resources/js/edirom-text-viewer
-	url = https://github.com/Edirom/edirom-text-viewer.git
 [submodule "mobile"]
 	path = mobile
 	url = https://github.com/Edirom/edirom-mobile.git
