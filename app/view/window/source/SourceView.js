@@ -54,6 +54,7 @@ Ext.define('EdiromOnline.view.window.source.SourceView', {
             'gotoMovement',
             'gotoMeasure',
             'gotoMeasureByName',
+            'gotoFirstMeasureOnPage',
             'gotoZone',
             'afterImagesLoaded');
 
@@ -153,101 +154,112 @@ Ext.define('EdiromOnline.view.window.source.SourceView', {
     },
 
     //TODO: in mixin verpacken, wenn möglich
-    setAnnotationFilter: function(priorities, categories) {
+    setAnnotationFilter: function(taxonomies) {
         var me = this;
 
         if(typeof(debug) !== 'undefined' && debug !== null && debug) {
             console.log('View: SourceView: setAnnotationFilter');
-            console.log('priorities');
-            console.log(priorities);
-            console.log('categories');
-            console.log(categories);
-
+            console.log('taxonomies');
+            console.log(taxonomies);
         }
 
-        if(priorities.getCount() == 0 && categories.getCount() == 0) return;
+        // abort if taxonomies array is empty
+        if (!taxonomies || taxonomies.length === 0) return;
 
-        if(priorities.data.length > 0) {
-            var prioritiesItems = [];
-            priorities.each(function(priority) {
-                prioritiesItems.push({
-                    text: priority.get('name'),
-                    priorityId: priority.get('id'),
+        me.annotTaxonomyMenus = {};
+
+        // iterate over taonomies
+        Ext.Array.each(taxonomies, function(taxonomy) {
+
+            // abort if taxonomy is empty
+            if (!taxonomy.items || taxonomy.items.length === 0) return;
+
+            // process taxonomy items
+            var items = Ext.Array.map(taxonomy.items, function(item) {
+                return {
+                    text: item.name,
+                    classId: item.id,
+                    taxonomyId: taxonomy.id,
                     checked: true,
                     handler: Ext.bind(me.annotationFilterChanged, me)
-                });
+                };
             });
 
-            me.annotPrioritiesMenu = Ext.create('Ext.menu.Menu', {
-                items: prioritiesItems
-            });
+            // create menu for taxonomy items
+            var menu = Ext.create('Ext.menu.Menu', { items: items });
 
-            me.annotMenu.menu.add({
-                id: me.id + '_annotCategoryFilter',
-                text: getLangString('view.window.source.SourceView_prioMenu'),
-                menu: me.annotPrioritiesMenu
-            });
-        }
+            // push taxonomy menu to taxonomy menus array
+            me.annotTaxonomyMenus[taxonomy.id] = menu;
 
-        if(categories.data.length > 0){
-            var categoriesItems = [];
-            categories.each(function(category) {
-                categoriesItems.push({
-                    text: category.get('name'),
-                    categoryId: category.get('id'),
-                    checked: true,
-                    handler: Ext.bind(me.annotationFilterChanged, me)
-                });
-            });
-
-            me.annotCategoriesMenu = Ext.create('Ext.menu.Menu', {
-                items: categoriesItems
-            });
+            // add entry for taxonomy to annotMenu
+            var taxonomyLabel = taxonomy.label !== taxonomy.id ? taxonomy.label : getLangString(taxonomy.id);
 
             me.annotMenu.menu.add({
-                id: me.id + '_annotPriorityFilter',
-                text: getLangString('view.window.source.SourceView_categoriesMenu'),
-                menu: me.annotCategoriesMenu
+                text: taxonomyLabel,
+                menu: menu
             });
-        }
+        });
 
         me.annotMenu.enable();
+
+        // Push the actual taxonomy id lists to the viewer right away so the
+        // component starts with the real filter (all visible) instead of the
+        // template's placeholder, without waiting for the user to toggle a menu.
+        me.annotationFilterChanged();
     },
 
     annotationFilterChanged: function(item, event) {
         var me = this;
 
-        // if me.annotationsVisible is false do nothing
-        if(!me.annotationsVisible) return;
-
-        // set visible Priorities
-        var visiblePriorities = [];
-
-        // iterate over corresponding menu to get priorities
-        if(me.annotPrioritiesMenu != null && me.annotPrioritiesMenu.items.length != 0) {
-            me.annotPrioritiesMenu.items.each(function(item) {
-                if(item.checked)
-                    visiblePriorities.push(item.priorityId);
+        // Build, per taxonomy, the set of visible (checked) class ids and the
+        // set of all class ids. Also build the generic exclusion set for the web
+        // component: every taxonomy token the user has UNCHECKED.
+        var visibleTaxonomies = {};
+        var allTaxonomyIds = {};
+        var hiddenFilters = [];
+        Ext.Object.each(me.annotTaxonomyMenus, function(taxonomyId, menu) {
+            var visibleIds = [];
+            var allIds = [];
+            menu.items.each(function(menuItem) {
+                allIds.push(menuItem.classId);
+                if (menuItem.checked)
+                    visibleIds.push(menuItem.classId);
+                else
+                    hiddenFilters.push(menuItem.classId);
             });
-        } else {
-            visiblePriorities.push('undefined');
+            visibleTaxonomies[taxonomyId] = visibleIds;
+            allTaxonomyIds[taxonomyId] = allIds;
+        });
+
+        if(typeof(debug) !== 'undefined' && debug !== null && debug) {
+            console.log('View: SourceView: annotationFilterChanged');
+            console.log('visibleTaxonomies');
+            console.log(visibleTaxonomies);
         }
 
-        // set visible categories
-        var visibleCategories = [];
+        me.pageBasedView.annotationFilterChanged(hiddenFilters, visibleTaxonomies, allTaxonomyIds);
+        me.measureBasedView.annotationFilterChanged(hiddenFilters, visibleTaxonomies, allTaxonomyIds);
+    },
 
-        // iterate over corresponding menu to get categories
-        if(me.annotCategoriesMenu != null && me.annotCategoriesMenu.items.length != 0) {
-            me.annotCategoriesMenu.items.each(function(item) {
-                if(item.checked)
-                    visibleCategories.push(item.categoryId);
+    // Updates the annotation filter menu checkboxes to mirror the given HIDDEN
+    // token set. Called when the filter changes outside the menu (e.g. the
+    // image component's hidden-filters attribute is set externally). Child
+    // handlers are suppressed (setChecked second arg) so this does not loop back
+    // into annotationFilterChanged.
+    syncAnnotationFilterMenu: function(hiddenFilters) {
+        var me = this;
+
+        var hidden = Array.isArray(hiddenFilters) ? hiddenFilters : [];
+
+        // A menu item is checked (visible) unless its class id is in the hidden set.
+        Ext.Object.each(me.annotTaxonomyMenus, function(taxonomyId, menu) {
+            if(menu == null || menu.items.length == 0) return;
+            menu.items.each(function(item) {
+                var shouldCheck = hidden.indexOf(item.classId) === -1;
+                if(item.checked !== shouldCheck)
+                    item.setChecked(shouldCheck, true);
             });
-        } else {
-            visibleCategories.push('undefined');
-        }
-
-        me.pageBasedView.annotationFilterChanged(visibleCategories, visiblePriorities);
-        me.measureBasedView.annotationFilterChanged(visibleCategories, visiblePriorities);
+        });
     },
 
     setMovements: function(movements) {
@@ -522,8 +534,11 @@ Ext.define('EdiromOnline.view.window.source.SourceView', {
         me.bottomBar.add(me.fitFacsimileButton);
     },
 
-    switchInternalView: function(viewId) {
+    // `skipSync` is set by callers that navigate to a specific target right
+    // after switching, so the page/measure synchronisation must not interfere.
+    switchInternalView: function(viewId, skipSync) {
         var me = this;
+        var previousView = me.activeView;
 
         if(viewId == 'pageBasedView') {
             // set pressed state of toggle button
@@ -551,6 +566,45 @@ Ext.define('EdiromOnline.view.window.source.SourceView', {
         }
 
         me.activeView = viewId;
+
+        // Reflect the active view as a declarative attribute on the page-based
+        // view's image component, so the component (and anything observing it)
+        // is driven by the same attribute convention as the other controls.
+        var iv = me.pageBasedView && me.pageBasedView.imageViewer;
+        if (iv && iv.webComponent && iv.webComponent.setAttribute) {
+            iv.webComponent.setAttribute('view-mode', viewId);
+        }
+
+        if(previousView !== viewId && !skipSync)
+            me.syncViewsOnSwitch(viewId);
+    },
+
+    // Keeps the current page shared between the page based and the measure
+    // based view when switching: the page based view shows the page of the
+    // displayed measure (fully zoomed out), the measure based view shows the
+    // first measure of the selected page (if that page contains a measure).
+    syncViewsOnSwitch: function(viewId) {
+        var me = this;
+        var pageView = me.pageBasedView;
+        var measureView = me.measureBasedView;
+        var activePage = pageView.getActivePage();
+        var activePageId = activePage ? activePage.get('id') : null;
+
+        if(viewId == 'pageBasedView') {
+
+            var pageId = measureView.getCurrentPageId();
+
+            if(pageId && measureView.pageNavigated && pageId !== activePageId && pageView.imageSet && pageView.imageSet.getById(pageId))
+                pageView.showPage(pageId);
+
+            if(pageView.imageSet)
+                pageView.fitFacsimile();
+
+        }else if(viewId == 'measureBasedView' && activePageId && measureView.getCurrentPageId() !== activePageId) {
+
+            measureView.pageNavigated = false;
+            me.fireEvent('gotoFirstMeasureOnPage', me, activePageId);
+        }
     },
 
     fitFacsimile: function() {
@@ -586,22 +640,17 @@ Ext.define('EdiromOnline.view.window.source.SourceView', {
         me.measuresVisible = sessionStorage.getItem('edirom-measures-visible-'+me.id) === 'true';
         me.measuresVisibilitySetLocaly = iconElem.hasAttribute('pressed');
 
-        // just hide measures first to avoid double display
-        me.hideMeasures();
-
         // fire event
         this.fireEvent('measuresVisibilityChange', me, me.measuresVisible);
 
     },
 
-    showMeasures: function(measures) {
+    toggleAnnotations: function(item, state) {
         var me = this;
-        me.pageBasedView.showMeasures(measures);
-    },
+        me.annotationsVisible = state;
+        me.annotationsVisibilitySetLocaly = true;
 
-    hideMeasures: function() {
-        var me = this;
-        me.pageBasedView.hideMeasures();
+        this.fireEvent('annotationsVisibilityChange', me, state);
     },
 
     gotoMeasureDialog: function() {
@@ -624,7 +673,7 @@ Ext.define('EdiromOnline.view.window.source.SourceView', {
         var me = this;
 
         if(me.activeView !== 'measureBasedView')
-        	me.switchInternalView('measureBasedView');
+        	me.switchInternalView('measureBasedView', true);
 
         me.measureBasedView.showMeasure(movementId, measureId, measureCount);
 
@@ -637,6 +686,26 @@ Ext.define('EdiromOnline.view.window.source.SourceView', {
     showZone: function(zone) {
         var me = this;
         me.pageBasedView.showZone(zone);
+    },
+
+    // Jump to a measure in the page-based image component via its semantic
+    // 'measure' attribute. `m` is the resolved region returned by
+    // getMeasurePage.xql ({pageId, ulx, uly, lrx, lry, ...}).
+    gotoMeasureInImage: function(measureKey, m) {
+        var me = this;
+        if (me.activeView !== 'pageBasedView')
+            me.switchInternalView('pageBasedView', true);
+        me.pageBasedView.gotoMeasureInImage(measureKey, m);
+    },
+
+    // Load / jump to a movement's first page in the page-based image component
+    // via its semantic 'mdiv' attribute. `pageId` is the movement's first page
+    // id returned by getMovementsFirstPage.xql.
+    gotoMdivInImage: function(mdivKey, pageId) {
+        var me = this;
+        if (me.activeView !== 'pageBasedView')
+            me.switchInternalView('pageBasedView', true);
+        me.pageBasedView.gotoMdivInImage(mdivKey, pageId);
     },
 
     toggleAnnotations: function() {
@@ -671,15 +740,61 @@ Ext.define('EdiromOnline.view.window.source.SourceView', {
 
     },
 
-    showAnnotations: function(annotations) {
+    // Mirror the annotation toolbar button's pressed state onto the actual
+    // visibility reported by the image component (show-annotations attribute),
+    // so the button always reflects the real state even when the attribute is
+    // changed outside the button (API or direct edit). Does NOT fire the
+    // visibility event (the component is already in this state).
+    syncAnnotationsButton: function(visible) {
         var me = this;
-        me.pageBasedView.showAnnotations(annotations);
+        var iconElem = document.getElementById('icon_display-annotations-window_'+me.id);
+        if(!iconElem) return;
+
+        if(visible) {
+            iconElem.setAttribute('pressed', '');
+            sessionStorage.setItem('edirom-annotations-visible-'+me.id, 'true');
+        } else {
+            iconElem.removeAttribute('pressed');
+            sessionStorage.removeItem('edirom-annotations-visible-'+me.id);
+        }
+
+        me.annotationsVisible = visible;
+        me.annotationsVisibilitySetLocaly = visible;
+    },
+
+    // Pushes the page's annotations to the image component once (push model);
+    // the toolbar button then only toggles their visibility.
+    setAnnotationsData: function(annotations, pageId, visible) {
+        var me = this;
+        me.pageBasedView.setAnnotationsData(annotations, pageId, visible);
         me.annotationFilterChanged();
+    },
+
+    showAnnotations: function() {
+        var me = this;
+        me.pageBasedView.showAnnotations();
     },
 
     hideAnnotations: function() {
         var me = this;
         me.pageBasedView.hideAnnotations();
+    },
+
+    // Pushes the page's measures to the image component once (push model); the
+    // toolbar button then only toggles their visibility.
+    setMeasuresData: function(measures, pageId, visible) {
+        var me = this;
+        me.pageBasedView.setMeasuresData(measures, pageId, visible);
+    },
+
+    showMeasures: function() {
+        var me = this;
+        me.pageBasedView.showMeasures();
+    },
+
+    hideMeasures: function() {
+        var me = this;
+        me.pageBasedView.hideMeasures();
     },
 
     getContentConfig: function() {

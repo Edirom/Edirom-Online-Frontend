@@ -6,8 +6,6 @@
  */
 Ext.Loader.addClassPathMappings({
   "EdiromOnline": "app",
-  "EdiromOnline.view.desktop.TrayClock": "app/view/desktop/TaskBar.js",
-  "EdiromOnline.view.window.image.ImageLoader": "app/view/window/image/ImageViewer.js",
   "EdiromOnline.view.window.source.GotoMsg": "app/view/window/source/SourceView.js",
   "EdiromOnline.view.window.source.HorizontalMeasureViewer": "app/view/window/source/MeasureBasedView.js",
   "EdiromOnline.view.window.source.IntervalSpinner": "app/view/window/source/MeasureBasedView.js",
@@ -28,7 +26,6 @@ Ext.Loader.addClassPathMappings({
 });
 Ext.ClassManager.addNameAlternateMappings({
   "EdiromOnline.Application": [],
-  "EdiromOnline.controller.AJAXController": [],
   "EdiromOnline.controller.ConfigController": [],
   "EdiromOnline.controller.CookieController": [],
   "EdiromOnline.controller.LanguageController": [],
@@ -36,9 +33,8 @@ Ext.ClassManager.addNameAlternateMappings({
   "EdiromOnline.controller.PreferenceController": [],
   "EdiromOnline.controller.ToolsController": [],
   "EdiromOnline.controller.desktop.Desktop": [],
-  "EdiromOnline.controller.desktop.TaskBar": [],
-  "EdiromOnline.controller.desktop.TopBar": [],
   "EdiromOnline.controller.navigator.Navigator": [],
+  "EdiromOnline.controller.webComponents.EdiromConnectedWorkspace": [],
   "EdiromOnline.controller.window.AnnotationView": [],
   "EdiromOnline.controller.window.HeaderView": [],
   "EdiromOnline.controller.window.HelpWindow": [],
@@ -57,19 +53,17 @@ Ext.ClassManager.addNameAlternateMappings({
   "EdiromOnline.controller.window.text.FacsimileView": [],
   "EdiromOnline.controller.window.text.TextFacsimileSplitView": [],
   "EdiromOnline.controller.window.text.TextView": [],
-  "EdiromOnline.model.Annotation": [],
+  "EdiromOnline.controller.window.x3d.X3dView": [],
   "EdiromOnline.model.AnnotationParticipant": [],
   "EdiromOnline.model.Edition": [],
+  "EdiromOnline.model.MeasureShape": [],
   "EdiromOnline.model.Work": [],
-  "EdiromOnline.view.Settings": [],
   "EdiromOnline.view.desktop.App": [],
-  "EdiromOnline.view.desktop.Desktop": [],
-  "EdiromOnline.view.desktop.TaskBar": [],
-  "EdiromOnline.view.desktop.TopBar": [],
-  "EdiromOnline.view.desktop.TrayClock": [],
   "EdiromOnline.view.navigator.Navigator": [],
   "EdiromOnline.view.utils.EnhancedSlider": [],
   "EdiromOnline.view.utils.Lightbox": [],
+  "EdiromOnline.view.webComponents.EdiromConnectedWorkspace": [],
+  "EdiromOnline.view.webComponents.EdiromDesktop": [],
   "EdiromOnline.view.window.AnnotationView": [],
   "EdiromOnline.view.window.BottomBar": [],
   "EdiromOnline.view.window.HeaderView": [],
@@ -86,9 +80,7 @@ Ext.ClassManager.addNameAlternateMappings({
   "EdiromOnline.view.window.audio.AudioView": [],
   "EdiromOnline.view.window.concordanceNavigator.ConcordanceNavigator": [],
   "EdiromOnline.view.window.iFrameView": [],
-  "EdiromOnline.view.window.image.ImageLoader": [],
   "EdiromOnline.view.window.image.ImageViewer": [],
-  "EdiromOnline.view.window.image.OpenSeaDragonViewer": [],
   "EdiromOnline.view.window.image.VerovioImage": [],
   "EdiromOnline.view.window.search.SearchWindow": [],
   "EdiromOnline.view.window.source.GotoMsg": [],
@@ -103,6 +95,8 @@ Ext.ClassManager.addNameAlternateMappings({
   "EdiromOnline.view.window.text.TextFacsimileSplitView": [],
   "EdiromOnline.view.window.text.TextView": [],
   "EdiromOnline.view.window.util.PageSpinner": [],
+  "EdiromOnline.view.window.x3d.X3dScene": [],
+  "EdiromOnline.view.window.x3d.X3dView": [],
   "Ext.AbstractComponent": [],
   "Ext.AbstractManager": [],
   "Ext.AbstractPlugin": [],
@@ -939,7 +933,6 @@ Ext.ClassManager.addNameAlternateMappings({
 });
 Ext.ClassManager.addNameAliasMappings({
   "EdiromOnline.Application": [],
-  "EdiromOnline.controller.AJAXController": [],
   "EdiromOnline.controller.ConfigController": [],
   "EdiromOnline.controller.CookieController": [],
   "EdiromOnline.controller.LanguageController": [],
@@ -947,9 +940,8 @@ Ext.ClassManager.addNameAliasMappings({
   "EdiromOnline.controller.PreferenceController": [],
   "EdiromOnline.controller.ToolsController": [],
   "EdiromOnline.controller.desktop.Desktop": [],
-  "EdiromOnline.controller.desktop.TaskBar": [],
-  "EdiromOnline.controller.desktop.TopBar": [],
   "EdiromOnline.controller.navigator.Navigator": [],
+  "EdiromOnline.controller.webComponents.EdiromConnectedWorkspace": [],
   "EdiromOnline.controller.window.AnnotationView": [],
   "EdiromOnline.controller.window.HeaderView": [],
   "EdiromOnline.controller.window.HelpWindow": [],
@@ -968,29 +960,23 @@ Ext.ClassManager.addNameAliasMappings({
   "EdiromOnline.controller.window.text.FacsimileView": [],
   "EdiromOnline.controller.window.text.TextFacsimileSplitView": [],
   "EdiromOnline.controller.window.text.TextView": [],
-  "EdiromOnline.model.Annotation": [],
+  "EdiromOnline.controller.window.x3d.X3dView": [],
   "EdiromOnline.model.AnnotationParticipant": [],
   "EdiromOnline.model.Edition": [],
+  "EdiromOnline.model.MeasureShape": [],
   "EdiromOnline.model.Work": [],
-  "EdiromOnline.view.Settings": [],
   "EdiromOnline.view.desktop.App": [],
-  "EdiromOnline.view.desktop.Desktop": [
-    "widget.desktop"
-  ],
-  "EdiromOnline.view.desktop.TaskBar": [
-    "widget.taskbar"
-  ],
-  "EdiromOnline.view.desktop.TopBar": [
-    "widget.topbar"
-  ],
-  "EdiromOnline.view.desktop.TrayClock": [
-    "widget.trayclock"
-  ],
   "EdiromOnline.view.navigator.Navigator": [
     "widget.navigator"
   ],
   "EdiromOnline.view.utils.EnhancedSlider": [],
   "EdiromOnline.view.utils.Lightbox": [],
+  "EdiromOnline.view.webComponents.EdiromConnectedWorkspace": [
+    "widget.ediromConnectedWorkspace"
+  ],
+  "EdiromOnline.view.webComponents.EdiromDesktop": [
+    "widget.ediromDesktop"
+  ],
   "EdiromOnline.view.window.AnnotationView": [
     "widget.annotationView"
   ],
@@ -1029,9 +1015,7 @@ Ext.ClassManager.addNameAliasMappings({
   "EdiromOnline.view.window.iFrameView": [
     "widget.iFrameView"
   ],
-  "EdiromOnline.view.window.image.ImageLoader": [],
   "EdiromOnline.view.window.image.ImageViewer": [],
-  "EdiromOnline.view.window.image.OpenSeaDragonViewer": [],
   "EdiromOnline.view.window.image.VerovioImage": [],
   "EdiromOnline.view.window.search.SearchWindow": [
     "widget.searchWindow"
@@ -1067,6 +1051,10 @@ Ext.ClassManager.addNameAliasMappings({
   ],
   "EdiromOnline.view.window.util.PageSpinner": [
     "widget.pageSpinner"
+  ],
+  "EdiromOnline.view.window.x3d.X3dScene": [],
+  "EdiromOnline.view.window.x3d.X3dView": [
+    "widget.x3dView"
   ],
   "Ext.AbstractComponent": [],
   "Ext.AbstractManager": [],

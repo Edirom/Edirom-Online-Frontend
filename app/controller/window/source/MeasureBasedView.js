@@ -25,6 +25,10 @@ Ext.define('EdiromOnline.controller.window.source.MeasureBasedView', {
         'window.source.MeasureBasedView'
     ],
 
+    models: [
+        'MeasureShape'
+    ],
+
     init: function() {
         this.control({
             'measureBasedView': {
@@ -87,13 +91,16 @@ Ext.define('EdiromOnline.controller.window.source.MeasureBasedView', {
                     fields: ['id', 'measures', 'name', 'mdivs'],
                     data: Ext.JSON.decode(data)
                 });
-                me.measuresLoaded(measures, view);
+                // Pass the movement this response belongs to along with the
+                // store. Responses can arrive out of order, so the view must be
+                // able to tell a stale response from the current one.
+                me.measuresLoaded(measures, view, mdiv);
             }, this)
         );
     },
 
-    measuresLoaded: function(measures, view) {
-        view.setMeasures(measures);
+    measuresLoaded: function(measures, view, mdiv) {
+        view.setMeasures(measures, mdiv);
     },
     
     partsLoaded: function(parts, view) {
@@ -125,13 +132,27 @@ Ext.define('EdiromOnline.controller.window.source.MeasureBasedView', {
 
         var me = this;
 
-        // remove all measures first
-        viewer.removeShapes('measures');
-        
-        // fetch measures if global or local visibility is on (both can't be because of the logic above)
-        if(sourceView.measuresVisible) {
-            me.fetchMeasures(uri, pageId, Ext.bind(me.measuresOnPageLoaded, me, [viewer, pageId], true));
+        // OSD web component: push model, mirrors PageBasedView.showMeasures/
+        // hideMeasures - toggling visibility does not need a re-fetch once the
+        // zone data for this page has already been pushed by measuresOnPageLoaded.
+        if(typeof viewer.setTypeVisible === 'function') {
+            if(sourceView.measuresVisible)
+                me.fetchMeasures(uri, pageId, function(measures) {
+                    me.measuresOnPageLoaded(measures, viewer, pageId);
+                });
+            else
+                viewer.setTypeVisible('measure', false);
+            return;
         }
+
+        // Legacy digilib ImageViewer only: renders measures directly from the store.
+        if(typeof viewer.addMeasures !== 'function') return;
+
+        viewer.removeShapes('measures');
+        if(sourceView.measuresVisible)
+            me.fetchMeasures(uri, pageId, function(measures) {
+                me.measuresOnPageLoaded(measures, viewer, pageId);
+            });
 
     },
     
@@ -145,8 +166,11 @@ Ext.define('EdiromOnline.controller.window.source.MeasureBasedView', {
             Ext.bind(function(response){
                 var data = response.responseText;
 
+                // Keyed by zoneId, not by the measure id: a measure broken across systems is
+                // linked to several zones and therefore yields several shapes sharing one
+                // measure id, of which the store would keep only the last.
                 var measures = Ext.create('Ext.data.Store', {
-                    fields: ['zoneId', 'ulx', 'uly', 'lrx', 'lry', 'id', 'name', 'type', 'rest'],
+                    model: 'EdiromOnline.model.MeasureShape',
                     data: Ext.JSON.decode(data)
                 });
 
@@ -160,7 +184,33 @@ Ext.define('EdiromOnline.controller.window.source.MeasureBasedView', {
 
         if(pageId != viewer.imgId) return;
 
-        viewer.addMeasures(measures);
+        // OSD web component: push the page's measures as zone entries
+        // (type:'measure'), then show that type. Mirrors
+        // PageBasedView.setMeasuresData / showMeasures.
+        if(typeof viewer.setMeasuresData === 'function') {
+            var list = [];
+            if(measures && typeof measures.each === 'function') {
+                measures.each(function(m) {
+                    list.push({
+                        key: m.get('id'),
+                        shapeKey: m.get('zoneId'),
+                        pageId: pageId,
+                        ulx: m.get('ulx'),
+                        uly: m.get('uly'),
+                        lrx: m.get('lrx'),
+                        lry: m.get('lry'),
+                        name: m.get('name')
+                    });
+                });
+            }
+            viewer.setMeasuresData(list);
+            viewer.setTypeVisible('measure', true);
+            return;
+        }
+
+        // Legacy digilib ImageViewer only.
+        if(typeof viewer.addMeasures === 'function')
+            viewer.addMeasures(measures);
     },
     
 
@@ -177,14 +227,15 @@ Ext.define('EdiromOnline.controller.window.source.MeasureBasedView', {
                 'GET', 
                 {
                     uri: uri,
-                    pageId: pageId
+                    pageId: pageId,
+                    mode: 'taxonomies'
                 },
                 Ext.bind(function(response){
                     var me = this;
                     var data = response.responseText;
 
                     var annotations = Ext.create('Ext.data.Store', {
-                        fields: ['id', 'title', 'text', 'uri', 'plist', 'svgList', 'priority', 'categories', 'fn'],
+                        fields: ['id', 'title', 'text', 'uri', 'plist', 'svgList', 'priority', 'categories', 'taxonomyClasses', 'fn'],
                         data: Ext.JSON.decode(data)
                     });
 
@@ -199,7 +250,12 @@ Ext.define('EdiromOnline.controller.window.source.MeasureBasedView', {
 
         if(pageId != viewer.imgId) return;
 
-        viewer.addAnnotations(annotations);
+        viewer.setAnnotationsData(annotations);
+        // The OSD web component only renders zone types listed in visible-types;
+        // enable the annotation type so the pushed annotations are shown. (The
+        // legacy digilib ImageViewer has no setTypeVisible and renders directly.)
+        if(typeof viewer.setTypeVisible === 'function')
+            viewer.setTypeVisible('annotation', true);
         sourceView.annotationFilterChanged();
     },
     
@@ -220,7 +276,11 @@ Ext.define('EdiromOnline.controller.window.source.MeasureBasedView', {
                    Ext.bind(function(response){
                      var data = response.responseText;
  					
- 					if (data.trim() == '') return;
+					if (data.trim() == '') {
+                        if(pageId == viewer.imgId)
+                            viewer.removeSVGOverlay(overlayId);
+                        return;
+                    }
  					
  					var overlay = Ext.create('Ext.data.Store', {
                          fields: ['id', 'svg'],

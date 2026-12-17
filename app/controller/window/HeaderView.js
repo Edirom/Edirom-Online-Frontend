@@ -41,12 +41,18 @@ Ext.define('EdiromOnline.controller.window.HeaderView', {
 
         var uri = view.uri;
         var type = view.type;
+        
+        var headerRef =  (type == 'work' || type == 'source' || type == 'recording') ? 'meiHead' : (type == 'text') ? 'teiHeader' :  null;
 
-        window.doAJAXRequest('data/xql/getHeader.xql',
+        // the request goes to v2 API - relative to backendURI
+        window.doAJAXRequest('api/document',
             'GET', 
             {
-                uri: uri,
-                type: type
+                resource: uri,
+                ref: headerRef,
+                mediaType: 'text/html',
+                htmlProfile: 'edirom-header',
+                idPrefix: view.id + '_'
             },
             Ext.bind(function(response){
                 view.setContent(response.responseText);

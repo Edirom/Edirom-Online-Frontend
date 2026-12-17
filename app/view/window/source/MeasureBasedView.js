@@ -22,7 +22,6 @@ Ext.define('EdiromOnline.view.window.source.MeasureBasedView', {
 
     requires: [
         'EdiromOnline.view.window.image.ImageViewer',
-        'EdiromOnline.view.window.image.OpenSeaDragonViewer',
         'Ext.selection.CheckboxModel',
         'Ext.layout.container.Border'
     ],
@@ -42,6 +41,10 @@ Ext.define('EdiromOnline.view.window.source.MeasureBasedView', {
 
     pendingMeasureId: null,
     pendingMeasureCount: null,
+    // Movement the pending measure navigation belongs to. getMeasures.xql
+    // responses can arrive out of order, so a pending target may only be
+    // applied by the response for its own movement.
+    pendingMovementId: null,
 
     initComponent: function () {
 
@@ -57,8 +60,29 @@ Ext.define('EdiromOnline.view.window.source.MeasureBasedView', {
         this.callParent();
     },
 
+    // false while the shown measure is not known to be on the page selected in
+    // the page based view (see SourceView.syncViewsOnSwitch); reset to true as
+    // soon as a measure is displayed.
+    pageNavigated: true,
+
     getUri: function() {
         return this.owner.uri;
+    },
+
+    // Page id of the first visible measure viewer (the first part), or null if
+    // no measure has been displayed yet.
+    getCurrentPageId: function() {
+        var me = this;
+        var pageId = null;
+
+        me.viewers.each(function(viewer) {
+            if(!viewer.isHidden() && viewer.pageId) {
+                pageId = viewer.pageId;
+                return false;
+            }
+        });
+
+        return pageId;
     },
 
     createToolbarEntries: function() {
@@ -188,8 +212,20 @@ Ext.define('EdiromOnline.view.window.source.MeasureBasedView', {
 
     },
 
-    setMeasures: function(measures) {
+    // `mdiv` is the movement this measure store was requested for (passed
+    // through by the controller). getMeasures.xql responses may arrive out of
+    // order when the movement changes while a request is in flight, so only the
+    // response for the currently selected movement may update the store.
+    setMeasures: function(measures, mdiv) {
         var me = this;
+
+        // Ignore a late response for a movement that is no longer selected.
+        // Without this guard, e.g. the initial default movement's response can
+        // arrive after a navigation-driven movement switch and overwrite the
+        // requested measure with measure 1 of the wrong movement.
+        if(typeof mdiv !== 'undefined' && mdiv !== null && me.mdivSelector.getValue() != mdiv)
+            return;
+
         me.measures = measures;
         me.measureSpinner.setStore(me.measures);
 
@@ -200,12 +236,19 @@ Ext.define('EdiromOnline.view.window.source.MeasureBasedView', {
         }else if(me.imageSet.getCount() > 0)
         */
 
-        // If there's a pending measure to be set, use that; otherwise use the first measure
+        // Apply a pending navigation only when this is the response for the
+        // movement it targets; otherwise leave the display untouched and wait
+        // for the matching response.
         if (me.pendingMeasureId !== null) {
+            if(me.pendingMovementId !== null && typeof mdiv !== 'undefined' &&
+               mdiv !== null && me.pendingMovementId != mdiv)
+                return;
+
             me.measureSpinner.setMeasure(me.pendingMeasureId, me.pendingMeasureCount);
             me.pendingMeasureId = null;
             me.pendingMeasureCount = null;
-        } else {
+            me.pendingMovementId = null;
+        } else if(me.measures && me.measures.getCount() > 0) {
             me.measureSpinner.setMeasure(me.measures.getAt(0));
         }
     },
@@ -213,9 +256,12 @@ Ext.define('EdiromOnline.view.window.source.MeasureBasedView', {
     showMeasure: function(movementId, measureId, measureCount) {
         var me = this;
 
-        // Store the pending measure info to be applied after measures are loaded
+        // Store the pending measure info to be applied after measures are loaded.
+        // Remember the target movement too, so a response for a different
+        // movement cannot consume it.
         me.pendingMeasureId = measureId;
         me.pendingMeasureCount = measureCount;
+        me.pendingMovementId = movementId;
 
         // Check if we're changing the mdiv/movement
         var mdivChanged = me.mdivSelector.getValue() != movementId;
@@ -234,7 +280,57 @@ Ext.define('EdiromOnline.view.window.source.MeasureBasedView', {
             me.measureSpinner.setMeasure(measureId, measureCount);
             me.pendingMeasureId = null;
             me.pendingMeasureCount = null;
+            me.pendingMovementId = null;
         }
+    },
+
+    /**
+     * Resolves a measure reference to the spinner store record that represents it.
+     *
+     * The store is keyed by whatever getMeasures.xql emitted for the group: the real
+     * measure @xml:id where a measure number occurs only once, and a virtual id of the
+     * form 'measure_<mdivId>_<measureNumber>' where it occurs once per part. Incoming
+     * references do not always arrive in that form, so three lookups are tried in turn:
+     *
+     *   1. the reference is the record's own id - the spinner itself, and links into a
+     *      source where the measure number occurs only once;
+     *   2. the reference is one part's real measure @xml:id held inside a grouped record.
+     *      This is what "go to measure" produces (it reports the first part's measure) and
+     *      what a concordance or annotation link into a source with parts points at;
+     *   3. the reference is a virtual id whose trailing token is the measure number,
+     *      matched against the store's 'name' field.
+     *
+     * @param store the measure store of the current mdiv
+     * @param id the measure reference to resolve
+     * @return the matching record, or null if the reference belongs to another source or mdiv
+     */
+    resolveMeasureRecord: function(store, id) {
+
+        var record = store.getById(id);
+        if(record !== null)
+            return record;
+
+        if(typeof id !== 'string')
+            return null;
+
+        var index = store.findBy(function(candidate) {
+            var members = candidate.get('measures') || [];
+            for(var i = 0; i < members.length; i++) {
+                if(members[i]['id'] === id)
+                    return true;
+            }
+            return false;
+        });
+        if(index !== -1)
+            return store.getAt(index);
+
+        if(id.indexOf('measure_') === 0) {
+            index = store.findExact('name', id.substring(id.lastIndexOf('_') + 1));
+            if(index !== -1)
+                return store.getAt(index);
+        }
+
+        return null;
     },
 
     setMeasure: function(combo, store, measureCount) {
@@ -246,34 +342,19 @@ Ext.define('EdiromOnline.view.window.source.MeasureBasedView', {
 
         var id = combo.getValue();
 
-        var measure = store.getById(id);
-
-        // Fallback for concordance / internal links:
-        // Single-part sources (e.g. parts prints or arrangements) store the real measure
-        // xml:id, while the concordance references a virtual id of the form
-        // 'measure_<mdivId>_<measureNumber>'. This branch is only entered when the id did
-        // not resolve directly (measure === null) AND it looks like such a virtual id
-        // (a string starting with 'measure_'). We then recover the measure by its trailing
-        // number, matched against the store's 'name' field, and sync the combo to the
-        // resolved record so the spinner shows the real measure number.
-        if(measure === null && typeof id === 'string' && id.indexOf('measure_') === 0) {
-            var measureNumber = id.substring(id.lastIndexOf('_') + 1);
-            var index = store.findExact('name', measureNumber);
-            if(index !== -1) {
-                measure = store.getAt(index);
-                combo.setValue(measure.get('id'));
-            } else {
-                console.warn('MeasureBasedView.setMeasure: could not resolve virtual measure id "' + id +
-                    '" (measure number "' + measureNumber + '" not found in the current mdiv store).');
-            }
-        }
+        var measure = me.resolveMeasureRecord(store, id);
 
         // Nothing resolvable: keep the current display instead of blanking the view.
         if(measure === null){
-            console.warn('MeasureBasedView.setMeasure: measure id "' + id + '" could not be resolved to a ' +
-                'measure in this source; keeping the current display.');
+            console.warn('MeasureBasedView.setMeasure: measure reference "' + id + '" could not be ' +
+                'resolved to a measure in this source; keeping the current display.');
         	return;
         }
+
+        // Sync the combo when the incoming reference was not the record's own id, so the
+        // spinner shows the measure number instead of an unresolved reference.
+        if(measure.get('id') !== id)
+            combo.setValue(measure.get('id'));
 
         me.measures = measure;
 
@@ -331,7 +412,7 @@ Ext.define('EdiromOnline.view.window.source.MeasureBasedView', {
         me.parts = parts;
         if(me.parts.getTotalCount() > 0){
             me.voiceFilter.enable();
-        }            
+        }
 
         me.setMdiv(me.mdivSelector);
     },
@@ -359,7 +440,7 @@ Ext.define('EdiromOnline.view.window.source.MeasureBasedView', {
             modal: true,
             cls: 'ediromWindow voiceSelection',
             items: [
-                // 
+                //
                 me.grid,
                 // buttons for ok/cancel
                 {
@@ -428,11 +509,12 @@ Ext.define('EdiromOnline.view.window.source.MeasureBasedView', {
         }catch(e) {}
     },
 
-    annotationFilterChanged: function(visibleCategories, visiblePriorities) {
+    annotationFilterChanged: function(hiddenFilters, visibleTaxonomies, allTaxonomyIds) {
         var me = this;
-        
+
+        // delegate annotationFilterChanged to individual viewers
         me.viewers.each(function(v) {
-            v.annotationFilterChanged(visibleCategories, visiblePriorities);
+            v.annotationFilterChanged(hiddenFilters, visibleTaxonomies, allTaxonomyIds);
         });
     }
 });
@@ -481,13 +563,9 @@ Ext.define('EdiromOnline.view.window.source.HorizontalMeasureViewer', {
         me.owner.owner.on('annotationsVisibilityChange', me.onAnnotationsVisibilityChange, me);
         me.owner.owner.on('overlayVisiblityChange', me.onOverlayVisibilityChange, me);
 
-        var image_server = getPreference('image_server');
-        var viewer = null;
-    	if(image_server === 'openseadragon'){
-    		viewer = Ext.create('EdiromOnline.view.window.image.OpenSeaDragonViewer', {flex: 1, width: '100%', partLabel: me.partLabel});
-    	}else {
-    		viewer = Ext.create('EdiromOnline.view.window.image.ImageViewer', {flex: 1, partLabel: me.partLabel});
-    	}
+        // Always use the OSD web component; digilib renders through its
+        // buildTileSource digilib branch (see ImageViewer.js).
+        var viewer = Ext.create('EdiromOnline.view.window.image.ImageViewer', {flex: 1, width: '100%', partLabel: me.partLabel});
 
         viewer.on('imageChanged', me.onViewerImageChange, me);
 
@@ -532,6 +610,9 @@ Ext.define('EdiromOnline.view.window.source.HorizontalMeasureViewer', {
 
     onViewerImageChange: function(viewer, path, pageId) {
         var me = this;
+        Object.keys(me.owner.owner.overlaysVisible || {}).forEach(function(overlayId) {
+            viewer.removeSVGOverlay(overlayId);
+        });
         me.fireEvent('measuresVisibilityChange', viewer, me.owner.owner.measuresVisible, viewer.imgId, me.owner.owner.uri, me.owner.owner);
         me.fireEvent('annotationsVisibilityChange', viewer, me.owner.owner.annotationsVisible, viewer.imgId, me.owner.owner.uri, me.owner.owner);
         me.fireEvent('overlayVisiblityChange', viewer, me.owner.owner.overlaysVisible, viewer.imgId, me.owner.owner.uri, me.owner.owner);
@@ -550,6 +631,9 @@ Ext.define('EdiromOnline.view.window.source.HorizontalMeasureViewer', {
 
         var me = this;
 
+        me.pageId = (data && data.length) ? data[0]['pageId'] : null;
+        me.owner.pageNavigated = true;
+
         Ext.Array.each(me.imageViewers, function(viewer) {
             viewer.hide();
         });
@@ -561,8 +645,6 @@ Ext.define('EdiromOnline.view.window.source.HorizontalMeasureViewer', {
         var actPage = '';
         var actSystem = 0;
         var lastULX = 0;
-
-        var image_server = getPreference('image_server');
 
         Ext.Array.each(data, function(d) {
 
@@ -597,12 +679,9 @@ Ext.define('EdiromOnline.view.window.source.HorizontalMeasureViewer', {
             if(typeof me.imageViewers[viewerCount - 1] == 'undefined') {
 
 
-           	var viewer = null;
-       		if(image_server === 'openseadragon'){
-       			viewer = Ext.create('EdiromOnline.view.window.image.OpenSeaDragonViewer', {height: '100%', flex:1});
-       		} else{
-       			viewer = Ext.create('EdiromOnline.view.window.image.ImageViewer', {flex: 1});
-       		}
+                // Always use the OSD web component; digilib renders through its
+                // buildTileSource digilib branch (see ImageViewer.js).
+                var viewer = Ext.create('EdiromOnline.view.window.image.ImageViewer', {height: '100%', flex:1});
 
                 viewer.on('imageChanged', me.onViewerImageChange, me);
 
@@ -706,62 +785,115 @@ Ext.define('EdiromOnline.view.window.source.HorizontalMeasureViewer', {
         }
     },
 
-    annotationFilterChanged: function(visibleCategories, visiblePriorities) {
+    annotationFilterChanged: function(hiddenFilters, visibleTaxonomies, allTaxonomyIds) {
         var me = this;
 
+        if(typeof(debug) !== 'undefined' && debug !== null && debug) {
+            console.log('View: MeasureBasedView: annotationFilterChanged');
+            console.log('visibleTaxonomies');
+            console.log(visibleTaxonomies);
+        }
+
+        // MeasureBasedView renders each measure in its own viewer instance, so we must
+        // apply the filter across all of them (contrast: PageBasedView has a single imageViewer).
         Ext.Array.each(me.imageViewers, function(viewer) {
+
+            // Component path: push the generic hidden-token set to the web
+            // component with the taxonomy membership needed to preserve the
+            // legacy filter behavior. Fall back to the legacy ExtJS taxonomy-
+            // based class toggling for the non-OSD ImageViewer.
+            if(typeof viewer.setAnnotationFilter === 'function') {
+                viewer.setAnnotationFilter(hiddenFilters, allTaxonomyIds);
+                return;
+            }
+
             var annotations = viewer.getShapes('annotations');
+            var annotationDivIds = [];
 
-            // define function to apply to relevant element IDs
+            if(typeof(debug) !== 'undefined' && debug !== null && debug) {
+                console.log('View: MeasureBasedView: annotationFilterChanged: annotations');
+                console.log(annotations);
+            }
+
+            // Callback applied to each annotation child div id: shows or hides it based on the active taxonomy filters.
+            // Receives a child div id string (contrast: old version received the annotation object directly).
+            // Bound to `me` so `this` refers to the view component inside the function body.
             var fn = Ext.bind(function(annotationId) {
+
                 var annotDiv = Ext.get(annotationId);
-                var classList = annotDiv.dom.classList;
-                var prioritiesCategories = Ext.Array.toArray(classList);
-                Ext.Array.remove(prioritiesCategories, 'measure');
-                Ext.Array.remove(prioritiesCategories, 'annoIcon');
+                // Get the raw DOM class list and convert it to a plain array for Ext manipulation
+                var classes = Ext.Array.toArray(annotDiv.dom.classList);
+                // Strip structural/UI classes that are not taxonomy identifiers
+                Ext.Array.remove(classes, 'measure');
+                Ext.Array.remove(classes, 'annotIcon');
 
-                // create category and priority match variables
-                var matchesCategoryFilter = false;
-                var matchesPriorityFilter = false;
-
-                // iterate over annotation class attribute values to see if they match visibleCategories or visiblePriorities
-                for(var i = 0; i < prioritiesCategories.length; i++) {
-                    matchesCategoryFilter |= Ext.Array.contains(visibleCategories, prioritiesCategories[i]);
-                    matchesPriorityFilter |= Ext.Array.contains(visiblePriorities, prioritiesCategories[i]);
+                if(typeof(debug) !== 'undefined' && debug !== null && debug) {
+                    console.log('View: MeasureBasedView: annotationFilterChanged: annotations fn');
+                    console.log(annotationId);
+                    console.log(annotDiv);
+                    console.log(annotDiv.dom.classList);
+                    console.log(classes);
                 }
 
-                // if filter results are false check if visibleCategories are undefined and if so assign true
-                if(matchesCategoryFilter == false && visibleCategories == 'undefined') {
-                    matchesCategoryFilter = true;
-                }
-                // if filter results are false check if visiblePriorities are undefined and if so assign true
-                if(matchesPriorityFilter == false && visiblePriorities == 'undefined') {
-                    matchesPriorityFilter = true;
+                // An annotation is visible only if it matches at least one selected id in every active taxonomy
+                var visible = true;
+                Ext.Object.each(visibleTaxonomies, function(taxonomyId, visibleIds) {
+                    var allIds = (allTaxonomyIds || {})[taxonomyId] || [];
+
+                    // If the annotation has no class from this taxonomy, skip this taxonomy's check
+                    var hasAnyFromTaxonomy = false;
+                    for (var i = 0; i < classes.length; i++) {
+                        if (Ext.Array.contains(allIds, classes[i])) {
+                            hasAnyFromTaxonomy = true;
+                            break;
+                        }
+                    }
+                    if (!hasAnyFromTaxonomy) return;
+
+                    // Check whether any of the annotation's classes belong to this taxonomy's visible set
+                    var matches = false;
+                    for (var i = 0; i < classes.length; i++) {
+                        if (Ext.Array.contains(visibleIds, classes[i])) {
+                            matches = true;
+                            break;
+                        }
+                    }
+                    if (!matches) visible = false;
+                });
+
+                if(typeof(debug) !== 'undefined' && debug !== null && debug) {
+                    console.log(visible);
                 }
 
-                // depending on match results assign or remove class 'hidden'
-                if(matchesCategoryFilter & matchesPriorityFilter)
+                // Toggle visibility by adding/removing the 'hidden' CSS class
+                if (visible)
                     annotDiv.removeCls('hidden');
                 else
                     annotDiv.addCls('hidden');
             }, me);
 
-            var annotationDivIds = [];
-
+            // Guard against viewers that have no annotations yet.
+            // `getShapes` may return an Ext MixedCollection (has `.each`) or a plain array,
+            // so we handle both cases.
             if (typeof annotations !== 'undefined') {
-                // collect IDs of inner annotIcon divs (which carry taxonomy classes) from each annotation's outer div
+                // Collect IDs of inner annotIcon divs (which carry taxonomy classes) from each annotation's outer div
                 var collectIds = function(annotation) {
                     var annotDiv = viewer.getShapeElem(annotation.id);
                     var children = Ext.Array.toArray(annotDiv.dom.childNodes);
                     Ext.Array.push(annotationDivIds, Ext.Array.pluck(children, 'id'));
                 };
 
-                if(annotations.each)
+                if (annotations.each)
                     annotations.each(collectIds);
                 else
                     Ext.Array.each(annotations, collectIds);
             }
 
+            if(typeof(debug) !== 'undefined' && debug !== null && debug) {
+                console.log(annotationDivIds);
+            }
+
+            // Apply the visibility filter function to every collected child div id
             Ext.Array.each(annotationDivIds, fn);
         });
 

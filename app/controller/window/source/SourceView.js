@@ -24,6 +24,10 @@ Ext.define('EdiromOnline.controller.window.source.SourceView', {
         'window.source.SourceView'
     ],
 
+    models: [
+        'MeasureShape'
+    ],
+
     init: function() {
         this.control({
             'sourceView': {
@@ -44,11 +48,14 @@ Ext.define('EdiromOnline.controller.window.source.SourceView', {
         if(view.initialized) return;
         view.initialized = true;
 
-        view.on('measuresVisibilityChange', me.onMeasuresVisibilityChange, me);
         view.on('annotationsVisibilityChange', me.onAnnotationsVisibilityChange, me);
+        view.on('loadAnnotations', me.onLoadAnnotations, me);
+        view.on('measuresVisibilityChange', me.onMeasuresVisibilityChange, me);
+        view.on('loadMeasures', me.onLoadMeasures, me);
         view.on('gotoMovement', me.onGotoMovement, me);
         view.on('gotoMeasureByName', me.onGotoMeasureByName, me);
         view.on('gotoMeasure', me.onGotoMeasure, me);
+        view.on('gotoFirstMeasureOnPage', me.onGotoFirstMeasureOnPage, me);
         view.on('gotoZone', me.onGotoZone, me);
 
         ToolsController.addMeasuresVisibilityListener(view.id, Ext.bind(view.checkGlobalVisibility, view));
@@ -85,7 +92,8 @@ Ext.define('EdiromOnline.controller.window.source.SourceView', {
             'GET',
             {
                 uri: view.uri,
-                lang: getPreference('application_language')//TODO lang
+                lang: getPreference('application_language'), //TODO lang
+                mode: 'taxonomies'
             },
             Ext.bind(function(response){
                 var me = this;
@@ -96,19 +104,31 @@ Ext.define('EdiromOnline.controller.window.source.SourceView', {
                 if(typeof(debug) !== 'undefined' && debug !== null && debug) {
                     console.log(data);
                 }
+                
+                // if taxonomies array is empty but categories and priorities are
+                // populated merge those to a taxonomies array
+                var taxonomies = data['taxonomies'] || [];
+                if (taxonomies.length === 0) {
+                    var categories = data['categories'] || [];
+                    var priorities = data['priorities'] || [];
+                    if (categories.length > 0) {
+                        taxonomies.push({
+                            id: 'ediromCategory',
+                            label: 'ediromCategory',
+                            items: categories
+                        });
+                    }
+                    if (priorities.length > 0) {
+                        taxonomies.push({
+                            id: 'ediromPriority',
+                            label: 'ediromPriority',
+                            items: priorities
+                        });
+                    }
+                }
 
-                var priorities = Ext.create('Ext.data.Store', {
-                    fields: ['id', 'name'],
-                    data: data['priorities']
-                });
-                var categories = Ext.create('Ext.data.Store', {
-                    fields: ['id', 'name'],
-                    data: data['categories']
-                });
-
-                //TODO why not save to object store?
-
-                me.annotInfosLoaded(priorities, categories, view);
+                // hand over returned taxonomies array
+                me.annotInfosLoaded(taxonomies, view);
             }, this)
         );
 
@@ -134,8 +154,9 @@ Ext.define('EdiromOnline.controller.window.source.SourceView', {
         view.setMovements(movements);
     },
 
-    annotInfosLoaded: function(priorities, categories, view) {
-        view.setAnnotationFilter(priorities, categories);
+    annotInfosLoaded: function(taxonomies, view) {
+        // delegate taxonomies array handling to the view
+        view.setAnnotationFilter(taxonomies);
     },
 
     overlaysLoaded: function(overlays, view) {
@@ -151,42 +172,121 @@ Ext.define('EdiromOnline.controller.window.source.SourceView', {
                 uri: view.uri,
                 movementId: movementId
             },
-            Ext.bind(function(response){
+            function(response){
                 var data = response.responseText;
-                me.gotoMovement(Ext.String.trim(data), view);
-            }, this)
+                me.gotoMovement(data.trim(), movementId, view);
+            }
         );
     },
 
-    gotoMovement: function(pageId, view) {
+    gotoMovement: function(pageId, movementId, view) {
         if(pageId != '')
-            view.showPage(pageId);
+            // Drive the image component via its semantic 'mdiv' attribute
+            // (push model): load the movement's first page.
+            view.gotoMdivInImage(movementId, pageId);
     },
 
+    // The toolbar button only toggles VISIBILITY on the component now; the
+    // annotation data is preloaded once per page by onLoadAnnotations. So this
+    // handler does NOT fetch anything — it just shows/hides the already-pushed
+    // overlays via the component's show-annotations attribute.
+    onAnnotationsVisibilityChange: function(view, visible) {
+        var me = this;
+
+        if(typeof(debug) !== 'undefined' && debug !== null && debug) {
+            console.log('controller: SourceView: onAnnotationsVisibilityChange: ' + visible);
+        }
+
+        if(visible)
+            view.showAnnotations();
+        else
+            view.hideAnnotations();
+    },
+
+    // Preloads the current page's annotations into the component (push model).
+    // Fired on every page load. It ONLY pushes the new page's data; it does
+    // NOT force show/hide. The component remembers the last show/hide state
+    // (this._showAnnotations) and re-applies it to every freshly rendered page,
+    // so toggling the annotations button once persists across ALL pages/images
+    // until the user toggles it again. (The `visible` arg is intentionally
+    // ignored to avoid resetting the user's choice on every page change.)
+    onLoadAnnotations: function(view, visible) {
+        var me = this;
+
+        // If there is no active page, there is nothing to load.
+        if(typeof view.getActivePage() == 'undefined') return;
+
+        var pageId = view.getActivePage().get('id');
+
+        window.doAJAXRequest('data/xql/getAnnotationsOnPage.xql',
+            'GET',
+            {
+                uri: view.uri,
+                pageId: pageId,
+                mode: 'taxonomies'
+            },
+            function(response){
+                // Ignore stale responses after a further page change.
+                if(typeof view.getActivePage() == 'undefined'
+                    || pageId != view.getActivePage().get('id')) return;
+
+                var data = response.responseText;
+
+                var annotations = Ext.create('Ext.data.Store', {
+                    fields: ['id', 'title', 'text', 'uri', 'plist', 'svgList', 'priority', 'categories', 'taxonomyClasses', 'fn'],
+                    data: JSON.parse(data)
+                });
+
+                // Push the data only. The component re-applies its remembered
+                // visibility (_showAnnotations) to the new page's overlays, so
+                // the last show/hide choice carries over to every image.
+                // `visible` is also passed through for the legacy (non-OSD)
+                // ImageViewer, which has no such memory of its own and must be
+                // told whether to render the overlays right away.
+                view.setAnnotationsData(annotations, pageId, visible);
+            }
+        );
+    },
+
+    // Toolbar button toggles measure VISIBILITY only; the data is preloaded per
+    // page by onLoadMeasures, so this just shows/hides the already-pushed
+    // measure-number overlays via the component's 'measure' zone type.
     onMeasuresVisibilityChange: function(view, visible) {
         var me = this;
 
-        if(visible) {
-
-            // If there is now active page, we don't need to load measures
-            if(typeof view.getActivePage() == 'undefined') return;
-
-            var pageId = view.getActivePage().get('id');
-            me.fetchMeasures(view.uri, pageId, Ext.bind(me.measuresOnPageLoaded, me, [view, pageId], true));
-
-        }else {
-            view.hideMeasures();
+        if(typeof(debug) !== 'undefined' && debug !== null && debug) {
+            console.log('controller: SourceView: onMeasuresVisibilityChange: ' + visible);
         }
+
+        if(visible)
+            view.showMeasures();
+        else
+            view.hideMeasures();
     },
 
-    fetchMeasures: function(uri, pageId, fn) {
+    // Preloads the current page's measures into the component (push model),
+    // fired on every page load. Mirrors onLoadAnnotations: it only pushes the
+    // new page's data; the component remembers the last show/hide state per
+    // zone type and re-applies it to every freshly rendered page.
+    onLoadMeasures: function(view, visible) {
+        var me = this;
+
+        // If there is no active page, there is nothing to load.
+        if(typeof view.getActivePage() == 'undefined') return;
+
+        var pageId = view.getActivePage().get('id');
+
         window.doAJAXRequest('data/xql/getMeasuresOnPage.xql',
             'GET',
             {
-                uri: uri,
+                uri: view.uri,
                 pageId: pageId
             },
-            Ext.bind(function(response){
+            function(response){
+                // Ignore stale responses after a further page change.
+                if(typeof view.getActivePage() == 'undefined'
+                    || pageId != view.getActivePage().get('id')) return;
+
                 var data = response.responseText;
 
                 var measures = Ext.create('Ext.data.Store', {
@@ -194,68 +294,12 @@ Ext.define('EdiromOnline.controller.window.source.SourceView', {
                     data: Ext.JSON.decode(data)
                 });
 
-                if(typeof fn == 'function')
-                    fn(measures);
-            }, this)
+                // `visible` lets the legacy (non-OSD) ImageViewer know whether
+                // to render the overlays immediately (see onLoadAnnotations).
+                view.setMeasuresData(measures, pageId, visible);
+            }
         );
     },
-
-    measuresOnPageLoaded: function(measures, view, pageId) {
-
-        if(pageId != view.getActivePage().get('id')) return;
-
-        view.showMeasures(measures);
-    },
-
-    onAnnotationsVisibilityChange: function(view, visible) {
-        var me = this;
-
-        if(typeof(debug) !== 'undefined' && debug !== null && debug) {
-            console.log('controller: SourceView: onAnnotationsVisibilityChange');
-        }
-
-        if(visible) {
-
-            if(typeof(debug) !== 'undefined' && debug !== null && debug) {
-                console.log('visible: ' + visible);
-            }
-
-            // If there is now active page, we don't need to load annotations
-            if(typeof view.getActivePage() == 'undefined') return;
-
-            var pageId = view.getActivePage().get('id');
-
-            window.doAJAXRequest('data/xql/getAnnotationsOnPage.xql',
-
-                'GET',
-                {
-                    uri: view.uri,
-                    pageId: pageId
-                },
-                Ext.bind(function(response){
-                    var me = this;
-                    var data = response.responseText;
-
-                    var annotations = Ext.create('Ext.data.Store', {
-                        fields: ['id', 'title', 'text', 'uri', 'plist', 'svgList', 'priority', 'categories', 'fn'],
-                        data: Ext.JSON.decode(data)
-                    });
-
-                    me.annotationsLoaded(annotations, view, pageId);
-                }, this)
-            );
-
-		} else {
-			view.hideAnnotations();
-		}
-	},
-
-	annotationsLoaded: function (annotations, view, pageId) {
-
-		if (pageId != view.getActivePage().get('id')) return;
-
-		view.showAnnotations(annotations);
-	},
 
 	onGotoMeasureByName: function (view, measure, movementId) {
 		var me = this;
@@ -269,6 +313,10 @@ Ext.define('EdiromOnline.controller.window.source.SourceView', {
             },
             Ext.bind(function(response){
                 var data = response.responseText;
+				// Use the measure-based view here: it shows all parts and all
+				// zones/fragments of the measure (a measure may be split across
+				// systems). A page-based jump can only show one rectangle in
+				// one image.
 				this.gotoMeasure(Ext.JSON.decode(data)[0], view);
             }, me)
         );
@@ -288,6 +336,27 @@ Ext.define('EdiromOnline.controller.window.source.SourceView', {
                 var data = response.responseText;
 				this.gotoMeasure(Ext.JSON.decode(data), view);
             }, me)
+        );
+	},
+
+	// Shows the first measure of the given page in the measure based view; does
+	// nothing if the page contains no measure.
+	onGotoFirstMeasureOnPage: function (view, pageId) {
+
+		window.doAJAXRequest('data/xql/getMeasuresOnPage.xql',
+            'GET',
+            {
+                uri: view.uri,
+				pageId: pageId
+            },
+            function(response){
+                // Ignore the response if the user has moved on in the meantime.
+                if(view.activeView !== 'measureBasedView' || view.measureBasedView.pageNavigated) return;
+
+                var measures = Ext.JSON.decode(response.responseText);
+                if(measures && measures.length)
+                    view.gotoMeasure(measures[0].id);
+            }
         );
 	},
 
