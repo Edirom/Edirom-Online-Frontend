@@ -45,7 +45,7 @@ identifiers:
     value: 10.5281/zenodo.25324917
     description: Edirom Online Frontend
 repository-code: https://github.com/Edirom/Edirom-Online-Frontend
-commit: eb52ce5407568c0574b5beced36dd44ac2f05eaf
+commit: 5ad1e5a1c93d7e7af826c8f77ebe2b2ab2b3cb89
 abstract: >-
   Edirom Online Frontend is the frontend for the Edirom 
   Online which is used for the presentation and
