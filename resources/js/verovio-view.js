@@ -241,7 +241,6 @@ function updatePageData() {
     
     shadowRoot.querySelectorAll('.annot.editorialComment:not(.bounding-box), .annot.annotRef:not(.bounding-box)').forEach((annot) => {
         const measure = annot.closest('.measure');
-        const staff1 = measure.querySelector('.staff path').getBBox();
         
         // Get the annotation ID from the SVG element
         // Verovio renders MEI xml:id as SVG id attribute
@@ -253,86 +252,152 @@ function updatePageData() {
             return;
         }
         
-        const annotCount = measure.querySelectorAll('.annotIcon').length;
+        addAnnotIcon(measure, annotId, uri + '#' + annotId, annot.getAttribute('class'));
+    });
 
-        const xmlns = "http://www.w3.org/2000/svg";
-        const annotIcon = document.createElementNS(xmlns, "rect");
-        annotIcon.setAttributeNS(null, "data-id", annotId);
-        annotIcon.setAttributeNS(null, "class", 'annotIcon ' + annot.getAttribute('class'));
-        annotIcon.setAttributeNS(null, "x", staff1.x + 100 + (annotCount * 450));
-        annotIcon.setAttributeNS(null, "y", staff1.y - 700);
-        annotIcon.setAttributeNS(null, "width", 350);
-        annotIcon.setAttributeNS(null, "height", 250);
+    // Annotations kept in other files of the edition (e.g. the work file)
+    // that reference measures of this page via @plist
+    addReferencedAnnotIcons(shadowRoot);
+}
 
-        measure.append(annotIcon);
-        
-        // Create tooltip element in Light DOM (outside Shadow DOM so it's visible)
-        const tip = document.createElement('div');
-        tip.className = 'tip';
-        tip.setAttribute('data-refs', annotId);
-        tip.style.position = 'absolute';
-        tip.style.display = 'none';
-        tip.style.height = 'auto';
-        tip.style.maxWidth = '300px';
-        tip.style.background = 'rgb(218, 218, 218)';
-        tip.style.border = '1px solid black';
-        tip.style.borderRadius = '5px';
-        tip.style.padding = '5px';
-        tip.style.zIndex = '10';
-        tip.innerHTML = "Loading annotation...";
+/**
+ * Adds an annotation icon with tooltip and click handler to a measure.
+ * @param {Element} measure - The SVG element of the measure.
+ * @param {string} annotId - The XML-ID of the annotation.
+ * @param {string} annotUri - The URI of the annotation (file#id), used for tooltip and click.
+ * @param {string} classes - The CSS classes of the icon (priority, categories).
+ */
+function addAnnotIcon(measure, annotId, annotUri, classes) {
+    const staff1 = measure.querySelector('.staff path').getBBox();
+    const annotCount = measure.querySelectorAll('.annotIcon').length;
 
-        // Fetch annotation content
-        fetch(appBasePath + 'data/xql/getAnnotation.xql', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/x-www-form-urlencoded',
-            },
-            body: new URLSearchParams({
-                uri: uri + '#' + annotId,
-                target: 'tip',
-                edition: edition,
-                lang: 'en'
-            })
+    const xmlns = "http://www.w3.org/2000/svg";
+    const annotIcon = document.createElementNS(xmlns, "rect");
+    annotIcon.setAttributeNS(null, "data-id", annotId);
+    annotIcon.setAttributeNS(null, "class", 'annotIcon ' + classes);
+    annotIcon.setAttributeNS(null, "x", staff1.x + 100 + (annotCount * 450));
+    annotIcon.setAttributeNS(null, "y", staff1.y - 700);
+    annotIcon.setAttributeNS(null, "width", 350);
+    annotIcon.setAttributeNS(null, "height", 250);
+
+    measure.append(annotIcon);
+
+    // Create tooltip element in Light DOM (outside Shadow DOM so it's visible)
+    const tip = document.createElement('div');
+    tip.className = 'tip';
+    tip.setAttribute('data-refs', annotId);
+    tip.style.position = 'absolute';
+    tip.style.display = 'none';
+    tip.style.height = 'auto';
+    tip.style.maxWidth = '300px';
+    tip.style.background = 'rgb(218, 218, 218)';
+    tip.style.border = '1px solid black';
+    tip.style.borderRadius = '5px';
+    tip.style.padding = '5px';
+    tip.style.zIndex = '10';
+    tip.innerHTML = "Loading annotation...";
+
+    // Fetch annotation content
+    fetch(appBasePath + 'data/xql/getAnnotation.xql', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams({
+            uri: annotUri,
+            target: 'tip',
+            edition: edition,
+            lang: 'en'
         })
-        .then(response => response.text())
-        .then(data => {
-            tip.innerHTML = data;
+    })
+    .then(response => response.text())
+    .then(data => {
+        tip.innerHTML = data;
+    })
+    .catch(error => {
+        tip.innerHTML = "Error fetching annotation.";
+        console.error('Error fetching annotation:', error);
+    });
+
+    // Add tooltip to Light DOM (body)
+    document.body.appendChild(tip);
+
+    // Click handler to load annotation link
+    annotIcon.addEventListener('click', (e) => {
+        parent.loadLink(annotUri);
+    });
+
+    // Mouseover handler to show tooltip
+    annotIcon.addEventListener('mouseover', (e) => {
+        annotIcon.style.cursor = 'pointer';
+
+        // Position and show tooltip
+        const bbox = annotIcon.getBoundingClientRect();
+        const tip = document.querySelector('.tip[data-refs="' + annotIcon.getAttributeNS(null, "data-id") + '"]');
+        if (tip) {
+            tip.style.left = (bbox.x + window.scrollX - 20) + 'px';
+            tip.style.top = (bbox.y + window.scrollY + 20) + 'px';
+            tip.style.display = 'block';
+        }
+    });
+
+    // Mouseout handler to hide tooltip
+    annotIcon.addEventListener('mouseout', (e) => {
+        annotIcon.style.cursor = 'default';
+        // Hide all tooltips
+        document.querySelectorAll('.tip').forEach((tip) => {
+            tip.style.display = 'none';
+        });
+    });
+}
+
+// Counts the requests, so that a late answer for a previous page is ignored
+var referencedAnnotsRequest = 0;
+
+/**
+ * Adds icons for the annotations of the edition that reference measures of the
+ * current page via @plist, but are not encoded in the rendered file itself.
+ * @param {ShadowRoot} shadowRoot - The shadow root of the Verovio renderer.
+ */
+function addReferencedAnnotIcons(shadowRoot) {
+    const measureIds = Array.from(shadowRoot.querySelectorAll('.measure'))
+        .map(measure => measure.id)
+        .filter(id => id);
+    if (measureIds.length === 0) return;
+
+    const request = ++referencedAnnotsRequest;
+
+    fetch(appBasePath + 'data/xql/getAnnotationsInRendering.xql', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams({
+            uri: uri,
+            edition: edition,
+            elementIds: measureIds.join(' ')
         })
-        .catch(error => {
-            tip.innerHTML = "Error fetching annotation.";
-            console.error('Error fetching annotation:', error);
-        });
+    })
+    .then(response => {
+        // backends without this endpoint: no referenced annotations
+        if (!response.ok) return [];
+        return response.json();
+    })
+    .then(annots => {
+        // the page has changed in the meantime
+        if (request !== referencedAnnotsRequest) return;
 
-        // Add tooltip to Light DOM (body)
-        document.body.appendChild(tip);
-        
-        // Click handler to load annotation link
-        annotIcon.addEventListener('click', (e) => {
-            parent.loadLink(uri + '#' + annotId);
-        });
-
-        // Mouseover handler to show tooltip
-        annotIcon.addEventListener('mouseover', (e) => {
-            annotIcon.style.cursor = 'pointer';
-
-            // Position and show tooltip
-            const bbox = annotIcon.getBoundingClientRect();
-            const tip = document.querySelector('.tip[data-refs="' + annotIcon.getAttributeNS(null, "data-id") + '"]');
-            if (tip) {
-                tip.style.left = (bbox.x + window.scrollX - 20) + 'px';
-                tip.style.top = (bbox.y + window.scrollY + 20) + 'px';
-                tip.style.display = 'block';
-            }
-        });
-
-        // Mouseout handler to hide tooltip
-        annotIcon.addEventListener('mouseout', (e) => {
-            annotIcon.style.cursor = 'default';
-            // Hide all tooltips
-            document.querySelectorAll('.tip').forEach((tip) => {
-                tip.style.display = 'none';
+        annots.forEach(annot => {
+            annot.targets.forEach(measureId => {
+                const measure = shadowRoot.getElementById(measureId);
+                if (measure) {
+                    addAnnotIcon(measure, annot.id, annot.uri, 'annot ' + annot.classes);
+                }
             });
         });
+    })
+    .catch(error => {
+        console.error('Error fetching referenced annotations:', error);
     });
 }
 
