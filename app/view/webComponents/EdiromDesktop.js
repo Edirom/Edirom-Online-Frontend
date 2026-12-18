@@ -54,6 +54,9 @@ Ext.define('EdiromOnline.view.webComponents.EdiromDesktop', {
     /** Light-DOM element in the navigator slot; sized like the navigator window. */
     navigatorPlaceholder: null,
 
+    /** The "switch to Edirom Mobile" button in the top bar. */
+    switchToMobileButton: null,
+
     onRender: function () {
         var me = this;
         me.callParent(arguments);
@@ -71,14 +74,19 @@ Ext.define('EdiromOnline.view.webComponents.EdiromDesktop', {
 
         desktop.append(workspace, navigator);
 
+        // Items of the top bar's action slot, in this order. Each one is a direct child of
+        // <edirom-desktop>, so the top bar lays them out in its row.
+
         // The connected workspace should only instantiate when a wsURL is actually configured.
         var wsUrl = EdiromOnline.getApplication().getController('ConfigController').getConfig('wsURL');
-        var actions = null;
+        var connectedWorkspaceHost = null;
         if (wsUrl) {
-            actions = document.createElement('div');
-            actions.slot = 'topbar-actions';
-            desktop.append(actions);
+            connectedWorkspaceHost = document.createElement('div');
+            connectedWorkspaceHost.slot = 'topbar-actions';
+            desktop.append(connectedWorkspaceHost);
         }
+
+        desktop.append(me.createSwitchToMobileButton());
 
         me.el.dom.appendChild(desktop);
 
@@ -88,11 +96,30 @@ Ext.define('EdiromOnline.view.webComponents.EdiromDesktop', {
             style: 'position: absolute; top: 0; right: 0; bottom: 0; left: 0;'
         });
 
-        if (actions) {
+        if (connectedWorkspaceHost) {
             me.connectedWorkspace = Ext.create('EdiromOnline.view.webComponents.EdiromConnectedWorkspace', {
-                renderTo: actions
+                renderTo: connectedWorkspaceHost
             });
         }
+    },
+
+    /** Native button, like the buttons of the bars; the desktop controller handles its click. */
+    createSwitchToMobileButton: function () {
+        var label = getLangString('view.desktop.TaskBar_switchToMobile');
+
+        var icon = document.createElement('edirom-icon');
+        icon.setAttribute('name', 'devices');
+        icon.setAttribute('aria-hidden', 'true');
+
+        var button = this.switchToMobileButton = document.createElement('button');
+        button.type = 'button';
+        button.slot = 'topbar-actions';
+        button.title = label;
+        button.setAttribute('aria-label', label);
+        button.style.cssText = 'display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; background: none; color: inherit; cursor: pointer;';
+        button.append(icon);
+
+        return button;
     },
 
     onDestroy: function () {

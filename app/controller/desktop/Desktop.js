@@ -134,6 +134,8 @@ Ext.define('EdiromOnline.controller.desktop.Desktop', {
             });
         });
 
+        view.switchToMobileButton.addEventListener('click', function() { me.switchToMobile(); });
+
         me.createNavigator();
 
         var concNavOnStart = window.getPreference('concordance_navigator_open_on_start', true);
@@ -228,6 +230,31 @@ Ext.define('EdiromOnline.controller.desktop.Desktop', {
 
     getWindow: function(id) {
         return this.windows.get(id);
+    },
+
+    /**
+     * The window of the document that the user is looking at: the topmost shown one. Special windows
+     * (Concordance Navigator, help, about, search) are not documents, even if one of them is on top.
+     * If all document windows are minimized or hidden, it is the one that was in front last.
+     *
+     * @return {EdiromOnline.view.window.Window} The window, or null if no document is open
+     */
+    getFrontDocumentWindow: function() {
+        var me = this;
+
+        // The entry with the highest zOrder is in front.
+        var topmost = function(entries) {
+            var front = null;
+            Ext.Array.each(entries, function(entry) {
+                if (front === null || entry.zOrder > front.zOrder) front = entry;
+            });
+            return front;
+        };
+
+        var front = topmost(me.desktop.getWindows({ excludeSpecial: true, excludeHidden: true, excludeMinimized: true })) ||
+            topmost(me.desktop.getWindows({ excludeSpecial: true }));
+
+        return front ? me.windows.get(front.id) : null;
     },
 
     /** A copy of the open windows; special windows (help, about, search, concordance navigator) optionally left out. */
@@ -445,6 +472,34 @@ Ext.define('EdiromOnline.controller.desktop.Desktop', {
         window.setCookie('edirom-language', lang);
         if (window.confirm(window.getLangString('controller.desktop.TaskBar_confirmReload')))
             window.location.href = window.location.protocol + '//' + window.location.host + window.location.pathname + '?edition=' + this.application.getActiveEdition() + '&work=' + this.application.activeWork;
+    },
+
+    //------------------------------------------------------
+    // Edirom Mobile
+
+    /** Reloads the page as Edirom Mobile, carrying over edition, work, connection, language, open document and session. */
+    switchToMobile: function() {
+        var app = this.application;
+        var params = new URLSearchParams();
+        params.set('ui', 'mobile');
+        if (app.activeEdition) params.set('edition', app.activeEdition);
+        if (app.activeWork) params.set('work', app.activeWork);
+        var concordanceNavigator = app.getController('window.concordanceNavigator.ConcordanceNavigator');
+        var connection = concordanceNavigator && concordanceNavigator.getCurrentConnection();
+        if (app.activeWork && connection) params.set('connection', connection);
+        params.set('lang', window.getLanguage());
+        // The document the user is looking at, at the position they are on. Mobile shows one document at a time
+        // and opens it in the viewer that the id of the link implies, so only the front document is passed on.
+        var documentWindow = this.getFrontDocumentWindow();
+        var documentLink = documentWindow && documentWindow.getCurrentLink();
+        if (documentLink) params.set('uri', documentLink);
+        // Stay in the Connected Workspace session. The workspace also remembers it per tab
+        // (sessionStorage); the parameter covers a browser that blocks that.
+        var workspace = document.querySelector('#connected-workspace');
+        var sessionId = workspace && workspace.sessionId;
+        if (sessionId) params.set('session', sessionId);
+
+        window.location.href = 'mobile/index.html?' + params.toString();
     },
 
     //------------------------------------------------------
