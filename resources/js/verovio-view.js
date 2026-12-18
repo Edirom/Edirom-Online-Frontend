@@ -281,7 +281,7 @@ function addAnnotIcon(measure, annotId, annotUri, classes) {
     annotIcon.setAttributeNS(null, "height", 250);
 
     measure.append(annotIcon);
-    
+
     // Create tooltip element in Light DOM (outside Shadow DOM so it's visible)
     const tip = document.createElement('div');
     tip.className = 'tip';
@@ -321,7 +321,7 @@ function addAnnotIcon(measure, annotId, annotUri, classes) {
 
     // Add tooltip to Light DOM (body)
     document.body.appendChild(tip);
-    
+
     // Click handler to load annotation link
     annotIcon.addEventListener('click', (e) => {
         parent.loadLink(annotUri);
@@ -378,7 +378,11 @@ function addReferencedAnnotIcons(shadowRoot) {
             elementIds: measureIds.join(' ')
         })
     })
-    .then(response => response.json())
+    .then(response => {
+        // backends without this endpoint: no referenced annotations
+        if (!response.ok) return [];
+        return response.json();
+    })
     .then(annots => {
         // the page has changed in the meantime
         if (request !== referencedAnnotsRequest) return;
